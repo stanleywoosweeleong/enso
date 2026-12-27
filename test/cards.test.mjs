@@ -91,7 +91,8 @@ t('the NOAA box says whose words it holds', async (ctx) => {
     if (lang !== 'en') { assert.equal(text.includes(w.tr('outlookOwn')), own); assert.equal(text.includes(w.tr('outlookEn')), !own); }
   }
   const w = await open(ctx, 'zh', say(known, 'Final La Niña Advisory / El Niño Watch'));
-  assert.ok(w.document.getElementById('app').textContent.includes('拉尼娜最终警报（消退中） / 厄尔尼诺观察（酝酿中）'));
+  for (const id of ['herocard', 'ronicard'])
+    assert.deepEqual([...w.document.querySelectorAll('#' + id + ' .v.status > span')].map((x) => x.textContent), ['拉尼娜最终警报（消退中）', '厄尔尼诺观察（酝酿中）'], 'two at once: one to a line');
 });
 
 // ---- NOAA's outlook: the site's file first, the Worker as the backup ----

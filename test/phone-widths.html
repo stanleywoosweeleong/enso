@@ -60,9 +60,18 @@ function stage(lang, state, size){
   };
 }
 var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+var OFF = [];
 function check(win, width){
   var d = win.document, bad = [], top = SHOW === 'cards' ? d.getElementById('app') : d.querySelector(SHOW === 'map' ? '#nmapfull' : '.help-overlay.show');
   d.querySelectorAll('header button').forEach(function(b){ var q = b.getBoundingClientRect(); if (q.right > width - 11) bad.push('header button at the edge: ' + b.id); });
+  if (SHOW === 'cards') ['herocard', 'ronicard'].forEach(function(id){   // NOAA's status, when it has its own line: centred by what is seen
+    var v = d.querySelector('#' + id + ' .status'), k = v && v.previousElementSibling, row = v && v.parentNode.getBoundingClientRect(), r = d.createRange();
+    if (!v || (id === 'ronicard' && v.getBoundingClientRect().top < k.getBoundingClientRect().bottom - 4)) return;
+    v.querySelectorAll('span').forEach(function(s){ r.selectNodeContents(s); var q = r.getClientRects(), i = s.querySelector('i'), l = Infinity, e = -Infinity;
+      [].forEach.call(q, function(x){ l = Math.min(l, x.left); e = Math.max(e, x.right); });
+      if (i) e = i.getBoundingClientRect().right - parseFloat(win.getComputedStyle(i).fontSize) / 2;
+      var off = (l + e) / 2 - (row.left + row.right) / 2; OFF.push(off.toFixed(1)); if (Math.abs(off) > 1.5) bad.push(id + ' status is ' + off.toFixed(1) + ' px off centre'); });
+  });
   if (d.documentElement.scrollWidth > width) bad.push('page scrolls sideways: ' + d.documentElement.scrollWidth);
   (SHOW === 'cards' ? [d.querySelector('header'), top] : [top]).forEach(function(root){
     var w = d.createTreeWalker(root, 4), n, r = d.createRange();
@@ -128,7 +137,7 @@ function one(html, width){
 fetch('../index.html?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
   var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><style>::-webkit-scrollbar{display:none}</style><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ',' + JSON.stringify(SIZE) + ');<\/script>');
   return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
-}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE, 'size ' + SIZE].join(', ') + '\n' + lines.join('\n') + '\ntitle size at each width, ' + head.join(' '); })
+}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE, 'size ' + SIZE].join(', ') + '\n' + lines.join('\n') + (OFF.length ? '\nstatus, px off centre: ' + OFF.join(' ') : '') + '\ntitle size at each width, ' + head.join(' '); })
   .catch(function(e){ document.getElementById('report').textContent = 'finished with an error: ' + e; });
 </script>
 </body>

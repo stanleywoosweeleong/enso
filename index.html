@@ -115,6 +115,16 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .row .v.warm{color:var(--warm)} .row .v.cool{color:var(--cool)}
   .row .v.src{font-weight:500}
   .row .v.advisory{color:#92400e}
+  /* NOAA's status is often as wide as the card. On a line of its own it is
+     centred: there it grows to the full width, while next to its label the label
+     takes the room (999 to 1) and it stays at the right like any other value. */
+  .row .v.status{flex:1 1 auto;text-align:center;text-wrap:balance}
+  .row .k{flex-grow:999}
+  .status span{display:block}               /* two issued together: one to a line */
+  .status i{font-style:normal;margin-right:-.5em}  /* a closing ） is half empty; without this it looks off centre */
+  /* The top card is a centred reading, so the bulletin there is centred whole. */
+  .status-hero .row{flex-direction:column;align-items:center;text-align:center}
+  .status-hero .row .k,.status-hero .row .v{flex:none;margin:0;max-width:100%}
   .card.stale .v{color:#64748b !important}
 
   /* ---- The box: one shape, the colour says what kind ---- */
@@ -3965,6 +3975,13 @@ function outlookStatusLabel(status){
   return parts.every(Boolean) ? parts.join(' / ') : status; // unknown -> English original
 }
 
+// The status for a card's row: see .status in the styles.
+function outlookStatusRow(status){
+  return outlookStatusLabel(status).split(' / ').map(function(s){
+    return '<span>' + s.replace(/）$/, '<i>）</i>') + '</span>';
+  }).join('');
+}
+
 /* ===================== RENDER ===================== */
 // Four small value cells under the map, in CPC's own column order.
 // A value is printed only when the weekly row passed the staleness check --
@@ -4150,7 +4167,7 @@ function render(roni, weekly, cachedAt, iod, ownOnly){
         .replace('{s}', latest.seas+' '+latest.yr)+'</div>' : '')
     +'<div class="note">'+tr('heroLag').replace('{s}', latest.seas+' '+latest.yr+' ('+seasonPlain(latest.seas)+')')+'</div>'
     +(out && out.status
-        ? row(tr('heroAdvisory').replace(/[:：]\s*$/,''), outlookStatusLabel(out.status), 'advisory', outDate(out.issued))
+        ? row(tr('heroAdvisory').replace(/[:：]\s*$/,''), outlookStatusRow(out.status), 'status advisory', outDate(out.issued))
         : '')
     +'<div class="verdict '+verdict.cls+'" id="verdictbox">'
       +'<div class="verdict-h"><span class="verdict-i">'+verdict.icon+'</span><span>'+verdict.text+'</span></div>'
@@ -4163,7 +4180,7 @@ function render(roni, weekly, cachedAt, iod, ownOnly){
     + row(tr('latestSeason'), latest.seas+' '+latest.yr+' · '+fmt(latest.anom), vClass, seasonPlain(latest.seas))
     + row(tr('prevSeason'), prev.seas+' '+prev.yr+' · '+fmt(prev.anom), '', seasonPlain(prev.seas))
     + row(tr('trend3'), tr(t3))
-    +(out ? row(tr('outlookLbl'), outlookStatusLabel(out.status))
+    +(out ? row(tr('outlookLbl'), outlookStatusRow(out.status), 'status')
           +(out.synopsis ? '<div class="box">'
               +outlookSynopsis(out).text
               +(out.issued?' ('+outDate(out.issued)+')':'')
