@@ -264,13 +264,13 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .wb-link{white-space:nowrap;font-weight:700;color:var(--accent);
     font-size:min(var(--fs-text),calc((100vw - 2*var(--pad))/16.5))}
   .share-lbl{display:block;margin:var(--gap) 0 6px;text-align:left;font-weight:700;color:var(--ink)}
-  .share-btns{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,1fr);
+  .share-btns{position:sticky;bottom:0;display:flex;flex-wrap:wrap;
     gap:8px;margin:0 calc(-1*var(--pad));background:var(--card);border-top:1px solid var(--line);
     padding:var(--gap) var(--pad) calc(var(--gap) + env(safe-area-inset-bottom,0px))}
-  .share-btns .btn{margin:0;text-decoration:none;padding:6px 8px}
+  .share-btns .btn{margin:0;text-decoration:none;padding:6px 8px;flex:1 1 40%;width:auto;min-width:max-content}
   .share-btns .btn[hidden]{display:none}
-  .share-btns .btn.wide,.share-btns #shareCopy:has(+ [hidden]){grid-column:1/-1}
-  .share-status{grid-column:1/-1;margin:0;font-weight:600;color:#166534}
+  .share-btns .btn.wide{flex-basis:100%;min-width:0}
+  .share-status{flex:1 0 100%;margin:0;font-weight:600;color:#166534}
   .share-status:empty{display:none}
   .share-status.err{color:#b91c1c}
   @media (max-height:560px){.share-btns{position:static}}
