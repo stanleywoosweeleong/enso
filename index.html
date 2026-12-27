@@ -52,22 +52,14 @@ try { var fs0 = localStorage.getItem('enso-textsize');
     padding:var(--pad);
     padding-top:calc(var(--pad) + env(safe-area-inset-top));
   }
-  /* One row: title, text size, language, share. The buttons keep one size, and
+  /* One row: title, text size, language, guide. The buttons keep one size, and
      the title grows with Aa only while it still fits on its line: --hb is what
      the padding, gap and buttons take, --te how many em wide the title is. */
   .htop{display:flex;justify-content:space-between;align-items:center;gap:8px;--hb:172px;--te:9.4}
   html[lang=en] .htop,html[lang=ms] .htop{--te:8.2}
   h1{font-size:min(var(--fs-title),calc((100vw - var(--hb))/var(--te)));margin:0;font-weight:700;
     line-height:1.4;white-space:nowrap}
-  /* The guide explains the numbers, so its button ends the line that names them. */
-  .hsub{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
-  .sub{font-size:var(--fs-small);line-height:1.4}
   .hbtns{display:flex;align-items:center;gap:5px;flex-shrink:0}
-  .infobtn{
-    background:none;border:none;padding:4px 8px 14px;margin:-3px 0 -14px;color:#fff;flex-shrink:0;
-    cursor:pointer;display:flex;align-items:center;line-height:0;
-  }
-  .infobtn:active{opacity:.6}
   .langbtn{
     background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
     color:#fff;border-radius:8px;padding:0 5px;min-width:38px;height:40px;
@@ -91,6 +83,13 @@ try { var fs0 = localStorage.getItem('enso-textsize');
     display:flex;align-items:baseline;gap:9px}
   .cardtitle .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);
     flex-shrink:0;transform:translateY(-2px)}
+  /* A button at the end of a title. It is taller than the title's line but adds
+     nothing to it, and sits as far from the card's top as from its side. */
+  .cardbtn{display:flex;align-items:center;justify-content:center;align-self:center;
+    flex-shrink:0;width:44px;height:44px;margin:-9px calc(13.3px*var(--k) - 22px) -9px auto;
+    background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;color:var(--accent);
+    padding:0;cursor:pointer}
+  .cardbtn:active{background:#e2e8f0}
   .card > .cardhint{margin-top:6px}
   /* Centred reading: badge, big number, its unit. */
   .cardhead{text-align:center}
@@ -446,16 +445,10 @@ try { var fs0 = localStorage.getItem('enso-textsize');
     <div class="hbtns">
       <button class="langbtn" id="sizebtn" onclick="toggleTextSize()">Aa</button>
       <button class="langbtn" id="langbtn" onclick="toggleLang()">中文</button>
-      <button class="langbtn iconbtn" id="sharebtn" onclick="openShare()" aria-haspopup="dialog" aria-label="分享">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <button class="langbtn iconbtn" id="infobtn" onclick="openHelp()" aria-label="info">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>
       </button>
     </div>
-  </div>
-  <div class="hsub">
-    <div class="sub" id="t-sub">RONI 指数 · 厄尔尼诺与拉尼娜</div>
-    <button class="infobtn" id="infobtn" onclick="openHelp()" aria-label="info">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/></svg>
-    </button>
   </div>
 </header>
 
@@ -1753,7 +1746,6 @@ var T = {
   fs_m:       {zh:'字号：标准', en:'Text size: standard', ms:'Saiz teks: biasa'},
   fs_l:       {zh:'字号：大', en:'Text size: large', ms:'Saiz teks: besar'},
   fs_xl:      {zh:'字号：特大', en:'Text size: extra large', ms:'Saiz teks: sangat besar'},
-  sub:        {zh:'RONI 指数 · 厄尔尼诺与拉尼娜', en:'RONI index · El Niño & La Niña', ms:'Indeks RONI · El Niño & La Niña'},
   loading:    {zh:'正在载入 NOAA 数据…', en:'Loading NOAA data…', ms:'Memuatkan data NOAA…'},
   curStatus:  {zh:'当前状态', en:'Current status', ms:'Status semasa'},
   anomUnit:   {zh:'°C 距平', en:'°C anomaly', ms:'°C anomali'},
@@ -2027,7 +2019,6 @@ var T = {
   shareBtn:   {zh:'分享到 WhatsApp', en:'Share to WhatsApp', ms:'Kongsi ke WhatsApp'},
   shareTitle: {zh:'分享', en:'Share', ms:'Kongsi'},
   shareText:  {zh:'用 WhatsApp 分享文字摘要', en:'Share a text summary on WhatsApp', ms:'Kongsi ringkasan teks di WhatsApp'},
-  shareNotYet:{zh:'数据还没载入，暂时没有内容可以分享。', en:'The readings have not loaded yet, so there is nothing to share.', ms:'Data belum dimuatkan, jadi belum ada apa-apa untuk dikongsi.'},
   shotBtn:    {zh:'分享图片（海域地图 · IOD · MJO）', en:'Share as image (map · IOD · MJO)', ms:'Kongsi sebagai gambar (peta · IOD · MJO)'},
   shotTitle:  {zh:'分享图片', en:'Share images', ms:'Kongsi gambar'},
   shotMaking: {zh:'正在生成图片…', en:'Making the images…', ms:'Sedang menghasilkan gambar…'},
@@ -2595,7 +2586,7 @@ function seasonalVerdict(phase, wkPhase){
 }
 
 // The two parts that every card repeats. sub = small second line under the label.
-function cardTitle(key){ return '<div class="cardtitle"><span class="dot"></span>'+tr(key)+'</div>'; }
+function cardTitle(key, btn){ return '<div class="cardtitle"><span class="dot"></span>'+tr(key)+(btn || '')+'</div>'; }
 function row(label, value, cls, sub){
   return '<div class="row'+(/\bstatus\b/.test(cls) ? ' notice' : '')+'"><span class="k">'+label+(sub ? '<span class="k-sub">'+sub+'</span>' : '')
     +'</span><span class="v'+(cls ? ' '+cls : '')+'">'+value+'</span></div>';
@@ -4165,7 +4156,7 @@ function render(roni, weekly, cachedAt, iod, ownOnly){
       +'</b><span class="box-sub">'+tr('cachedAt')+' '+fmtCacheTime(cachedAt)+'</span></div>'
     : '')
   +'<div class="card status-hero" id="herocard">'
-    + cardTitle('curStatus')
+    + cardTitle('curStatus', shareButton())
     +'<div class="cardhead">'
       +'<span class="phase-badge '+phaseClass+'">'+phaseCond+'</span>'
       +'<div class="bignum" style="color:'+(phase==='warm'?'var(--warm)':phase==='cool'?'var(--cool)':'var(--ink)')+'">'
@@ -4320,8 +4311,6 @@ function applyLang(){
   // Button always shows the language the UI is currently in.
   document.getElementById('langbtn').textContent = LANG_LBL[LANG];
   document.getElementById('t-title').textContent = tr('title');
-  document.getElementById('t-sub').textContent = tr('sub');
-  document.getElementById('sharebtn').setAttribute('aria-label', tr('shareTitle'));
   applyTextSize();
 }
 // Compose a bilingual-aware WhatsApp snapshot of all five signals from
@@ -4379,16 +4368,19 @@ function waIcon(){
 // Open the share preview: the composed text in an editable box, with Send and
 // Cancel. The user can adjust the message before it goes to WhatsApp, or back
 // out entirely — nothing is sent until they confirm.
-// Share in the header: the one place to share from. Text or picture, both built
-// from the readings on screen, so there is nothing to offer until they load.
+// Share at the end of the top card's title: the one place to share from. Text or
+// picture, both built from the readings on screen, so the button comes with them.
+function shareButton(){
+  return '<button class="cardbtn" id="sharebtn" onclick="openShare()" aria-haspopup="dialog" aria-label="'+tr('shareTitle')+'">'
+    +'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>';
+}
 function openShare(){
-  var ready = !!HELP_STATE, ov = document.getElementById('shareoverlay');
+  if (!HELP_STATE) return;
+  var ov = document.getElementById('shareoverlay');
   ov.innerHTML = '<div class="share-panel" role="dialog" aria-modal="true" onclick="event.stopPropagation()">'
     +'<div class="share-head">'+tr('shareTitle')+'</div>'
-    +(ready
-      ? '<button class="btn wabtn" onclick="shareWA()">'+waIcon()+'<span>'+tr('shareText')+'</span></button>'
-        +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
-      : '<div class="shot-msg">'+tr('shareNotYet')+'</div>')
+    +'<button class="btn wabtn" onclick="shareWA()">'+waIcon()+'<span>'+tr('shareText')+'</span></button>'
+    +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
     +'<button class="btn ghost" onclick="shareCancel()">'+tr('shareCancel')+'</button>'
   +'</div>';
   ov.classList.add('show');

@@ -60,10 +60,15 @@ function stage(lang, state, size){
   };
 }
 var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
-var OFF = [], GAPS = [];
+var OFF = [], GAPS = [], CORNER = [];
 function check(win, width){
   var d = win.document, bad = [], top = SHOW === 'cards' ? d.getElementById('app') : d.querySelector(SHOW === 'map' ? '#nmapfull' : '.help-overlay.show');
   d.querySelectorAll('header button').forEach(function(b){ var q = b.getBoundingClientRect(); if (q.right > width - 11) bad.push('header button at the edge: ' + b.id); });
+  var sb = d.getElementById('sharebtn');   // Share: in its corner, clear of the title and the badge under it
+  if (SHOW === 'cards' && sb){ var s = sb.getBoundingClientRect(), c = d.getElementById('herocard').getBoundingClientRect(), g = d.querySelector('#herocard .phase-badge').getBoundingClientRect(), tt = r0(d, sb.parentNode)[1];
+    CORNER.push((s.top - c.top - 1).toFixed(1) + '/' + (c.right - 1 - s.right).toFixed(1)); if (Math.abs(s.top - c.top - c.right + s.right) > 1.5) bad.push('Share is not even in its corner');
+    if (s.bottom > g.top && s.left < g.right + 4 || tt.right > s.left - 4) bad.push('Share touches the title or the badge');
+    if (sb.parentNode.getBoundingClientRect().height > d.querySelector('#ronicard .cardtitle').getBoundingClientRect().height + 1) bad.push('Share makes the title row taller'); }
   if (SHOW === 'cards') ['herocard', 'ronicard'].forEach(function(id){   // NOAA's status, when it has its own line: centred by what is seen
     var v = d.querySelector('#' + id + ' .status'), k = v && v.previousElementSibling, row = v && v.parentNode.getBoundingClientRect(), r = d.createRange();
     if (!v) return;
@@ -153,7 +158,7 @@ function one(html, width){
 fetch('../index.html?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
   var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><style>::-webkit-scrollbar{display:none}</style><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ',' + JSON.stringify(SIZE) + ');<\/script>');
   return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
-}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE, 'size ' + SIZE].join(', ') + '\n' + lines.join('\n') + (OFF.length ? '\nstatus, px off centre: ' + OFF.join(' ') + '\nspace over/under it: ' + GAPS.join(' ') : '') + '\ntitle size at each width, ' + head.join(' '); })
+}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE, 'size ' + SIZE].join(', ') + '\n' + lines.join('\n') + (OFF.length ? '\nstatus, px off centre: ' + OFF.join(' ') + '\nspace over/under it: ' + GAPS.join(' ') : '') + (CORNER.length ? '\nShare, px from the top/side: ' + CORNER.join(' ') : '') + '\ntitle size at each width, ' + head.join(' '); })
   .catch(function(e){ document.getElementById('report').textContent = 'finished with an error: ' + e; });
 </script>
 </body>
