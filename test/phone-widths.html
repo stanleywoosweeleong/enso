@@ -71,7 +71,7 @@ function check(win, width){
     var alone = v.getBoundingClientRect().top > k.getBoundingClientRect().bottom - 4, next = v.parentNode.nextElementSibling;
     r.selectNode(k.firstChild); var lb = r.getBoundingClientRect(), lo = alone ? (lb.left + lb.right - row.left - row.right) / 2 : lb.left - row.left;
     if (Math.abs(lo) > 1) bad.push(id + ' label is ' + lo.toFixed(1) + ' px from ' + (alone ? 'the centre' : 'the left edge'));
-    r.selectNode(v.querySelector('b') || v.querySelector('span').firstChild); var step = r.getBoundingClientRect().top - lb.top;
+    r.selectNodeContents(v.querySelector('b') || v.querySelector('span')); var step = r.getBoundingClientRect().top - lb.top;
     if (!alone && Math.abs(step) > 1) bad.push(id + ' status sits ' + step.toFixed(1) + ' px lower than its label');
     var over = k.getBoundingClientRect().top - row.top - 1, under = next ? next.getBoundingClientRect().top - Math.max(v.getBoundingClientRect().bottom, k.getBoundingClientRect().bottom) : over;
     GAPS.push(over.toFixed(1) + '/' + under.toFixed(1)); if (Math.abs(over - under) > 1.5) bad.push(id + ' notice has ' + over.toFixed(1) + ' px over it and ' + under.toFixed(1) + ' under it');
