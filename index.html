@@ -59,7 +59,6 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   html[lang=en] .htop,html[lang=ms] .htop{--te:8.2}
   h1{font-size:min(var(--fs-title),calc((100vw - var(--hb))/var(--te)));margin:0;font-weight:700;
     line-height:1.4;white-space:nowrap}
-  @media (max-width:340px){header{padding-left:12px;padding-right:12px} .htop{--hb:164px}}
   /* The guide explains the numbers, so its button ends the line that names them. */
   .hsub{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
   .sub{font-size:var(--fs-small);line-height:1.4}
@@ -75,6 +74,10 @@ try { var fs0 = localStorage.getItem('enso-textsize');
     font-size:16px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex-shrink:0;
   }
   .iconbtn{display:inline-flex;align-items:center;justify-content:center}
+  @media (max-width:340px){
+    header{padding-left:12px;padding-right:12px}
+    .htop{gap:6px;--hb:150px} .hbtns{gap:4px} .langbtn{min-width:36px;padding:0 3px}
+  }
   main{padding:var(--gap);max-width:560px;margin:0 auto}
 
   /* ---- The card ---- */
