@@ -304,7 +304,8 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .nmapfull-ctl .mapctl{flex-wrap:wrap;min-width:0}
   .nmapfull-ctl .mapctl-z{flex-wrap:nowrap}   /* the hint sits beside the zoom, not under it */
   /* ...until larger text would squeeze it into a tall, narrow column. */
-  @media (max-width:699px){html.fs-l .nmapfull-ctl .mapctl-z,html.fs-xl .nmapfull-ctl .mapctl-z{flex-wrap:wrap}}
+  @media (max-width:699px){html.fs-l .nmapfull-ctl .mapctl-z,html.fs-xl .nmapfull-ctl .mapctl-z{flex-wrap:wrap}
+    html.fs-l .mapctl-z .mapread,html.fs-xl .mapctl-z .mapread{margin-left:0}}
   .nmapfull-ctl .sstseek{min-width:0}
   .sstnote.bad{color:#b91c1c}
   .sstlbl{margin-left:0;margin-right:2px;font-weight:600;color:var(--text);white-space:nowrap}
