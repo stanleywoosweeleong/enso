@@ -14,144 +14,201 @@
 <meta name="apple-mobile-web-app-title" content="ENSO">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
+  /* ---- One layout for every card ------------------------------------------
+     Three text sizes, one gap, one box. Change them here, not card by card.
+       --fs-title  card titles and the advice headline
+       --fs-text   every sentence, row and button
+       --fs-small  second lines under a row label, chart and map labels
+     A card is a stack: title, hint, centred reading (.cardhead), rows (.row),
+     then boxes (.box) and notes (.note). The stack sets the spacing, so the
+     parts carry no margins of their own. */
   :root{
-    --bg:#f0f9ff; --card:#ffffff; --ink:#0f172a; --muted:#475569;
-    --line:#e2e8f0; --warm:#dc2626; --cool:#2563eb; --neutral:#475569;
+    --bg:#f0f9ff; --card:#ffffff; --ink:#0f172a; --text:#1e293b; --muted:#334155;
+    --line:#e2e8f0; --warm:#dc2626; --cool:#2563eb; --neutral:#334155;
     --accent:#0c4a6e; --warm-bg:#fef2f2; --cool-bg:#eff6ff; --neutral-bg:#f8fafc;
+    --fs-title:19px; --fs-text:17px; --fs-small:15px; --fs-num:38px; --fs-hero:54px;
+    --pad:16px; --gap:12px; --r-card:14px; --r-box:10px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{
     margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","WenQuanYi Zen Hei",
-    "Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);
-    line-height:1.5;padding-bottom:env(safe-area-inset-bottom);
+    "Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);
+    font-size:var(--fs-text);font-weight:500;line-height:1.6;overflow-wrap:break-word;
+    padding-bottom:env(safe-area-inset-bottom);
   }
+  button{font-family:inherit}
   header{
     background:linear-gradient(135deg,#0c4a6e,#0e7490);color:#fff;
-    padding:16px;
-    padding-top:calc(16px + env(safe-area-inset-top));
+    padding:var(--pad);
+    padding-top:calc(var(--pad) + env(safe-area-inset-top));
   }
   .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-  h1{font-size:18px;margin:0;font-weight:700}
-  .sub{font-size:12px;opacity:.92;margin-top:2px}
+  h1{font-size:var(--fs-title);margin:0;font-weight:700;line-height:1.4}
+  .sub{font-size:var(--fs-small);line-height:1.4;margin-top:2px}
   .hbtns{display:flex;align-items:center;gap:10px;flex-shrink:0}
   .infobtn{
-    background:none;border:none;padding:0;margin:0;color:#fff;opacity:.9;
+    background:none;border:none;padding:0;margin:0;color:#fff;
     cursor:pointer;display:flex;align-items:center;line-height:0;
   }
   .infobtn:active{opacity:.6}
   .langbtn{
     background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
-    color:#fff;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:600;
+    color:#fff;border-radius:8px;padding:6px 11px;font-size:var(--fs-small);font-weight:600;
     cursor:pointer;flex-shrink:0;
   }
-  main{padding:14px;max-width:560px;margin:0 auto}
+  main{padding:var(--gap);max-width:560px;margin:0 auto}
+
+  /* ---- The card ---- */
   .card{
-    background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.04);
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
+    padding:var(--pad);margin-bottom:var(--gap);box-shadow:0 1px 2px rgba(15,23,42,.04);
   }
-  .status-hero{text-align:center;padding:22px 16px}
-  .phase-badge{
-    display:inline-block;font-size:13px;font-weight:700;letter-spacing:.02em;
-    padding:5px 14px;border-radius:999px;margin-bottom:10px;
-  }
+  .card > *,.help > *{margin:var(--gap) 0 0}
+  .card > :first-child,.help > :first-child{margin-top:0}
+  .cardtitle{font-size:var(--fs-title);font-weight:700;line-height:1.4;color:var(--ink);
+    display:flex;align-items:baseline;gap:9px}
+  .cardtitle .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);
+    flex-shrink:0;transform:translateY(-2px)}
+  .card > .cardhint{margin-top:6px}
+  /* Centred reading: badge, big number, its unit. */
+  .cardhead{text-align:center}
+  .phase-badge{display:inline-block;font-weight:700;line-height:1.4;
+    padding:5px 14px;border-radius:8px}
   .phase-warm{background:var(--warm-bg);color:var(--warm)}
   .phase-cool{background:var(--cool-bg);color:var(--cool)}
   .phase-neutral{background:var(--neutral-bg);color:var(--neutral)}
-  .bignum{font-size:46px;font-weight:800;line-height:1;margin:6px 0}
-  .bignum small{font-size:18px;font-weight:600;color:var(--muted)}
-  .anomunit{font-size:13px;font-weight:600;color:var(--muted);margin:-2px 0 2px;
-    letter-spacing:.02em}
-  .iodhead{text-align:center;margin:8px 0 2px}
-  .iodnum{font-size:34px;font-weight:800;line-height:1;margin:6px 0}
-  .iodhead .anomunit{text-align:center}
-  .iodsrc{font-weight:400;color:var(--muted)}
-  .phase-label{font-size:17px;font-weight:700;margin-top:4px}
-  .phase-desc{font-size:13px;color:var(--muted);margin-top:8px}
-  .strength{font-size:13px;font-weight:600;margin-top:6px}
-  .verdict{display:flex;align-items:flex-start;gap:10px;text-align:left;
-    margin:20px -16px -22px;padding:13px 16px;font-size:14px;font-weight:700;
-    line-height:1.35;border-top:1px solid;
-    border-bottom-left-radius:14px;border-bottom-right-radius:14px}
-  .verdict-i{font-size:20px;line-height:1.2;flex-shrink:0}
-  .verdict-sub{display:block;font-weight:500;font-size:13.5px;margin-top:4px;line-height:1.5}
-  .herolag{font-size:11.5px;line-height:1.6;color:var(--muted);margin:8px 14px 0;text-align:left;
-    padding-top:8px;border-top:1px dashed var(--line)}
-  .heroadv{font-size:12.5px;line-height:1.6;color:#92400e;margin:7px 14px 0}
-  .heroadv .outdate{color:#b8860b;font-weight:400;white-space:nowrap}
+  .bignum{font-size:var(--fs-num);font-weight:800;line-height:1.1;margin:10px 0 4px;
+    font-variant-numeric:tabular-nums}
+  .bignum small{font-size:var(--fs-title);font-weight:700;color:var(--muted)}
+  .status-hero .bignum{font-size:var(--fs-hero)}
+  .strength{font-size:var(--fs-title);font-weight:700;line-height:1.4;margin-top:4px}
+  /* Label on the left, value on the right. A value too long for the line drops
+     under its label instead of squeezing it. */
+  .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;
+    gap:0 12px;padding:9px 0;border-top:1px solid var(--line);line-height:1.5}
+  .card > .row + .row{margin-top:0}
+  .card > .row:last-child{padding-bottom:0}
+  .row .v{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
+    margin-left:auto;text-align:right}
+  .k-sub{display:block;font-size:var(--fs-small);line-height:1.45}
+  .row .v.warm{color:var(--warm)} .row .v.cool{color:var(--cool)}
+  .row .v.src{font-weight:500}
+  .row .v.advisory{color:#92400e}
+  .card.stale .v{color:#64748b !important}
+
+  /* ---- The box: one shape, the colour says what kind ---- */
+  .box{background:var(--neutral-bg);border:1px solid var(--line);color:var(--text);
+    border-radius:var(--r-box);padding:11px 13px}
+  .box-warn{background:#fffbeb;border-color:#fde68a;color:#78350f}
+  .box-alert{background:#fef2f2;border-color:#fca5a5;color:#b91c1c}
+  .box-alert.surge{font-weight:700}
+  .box-now{background:#f0f9ff;border-color:#bae6fd;color:#0c4a6e}
+  .box-good{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+  .box-sub{display:block;font-size:var(--fs-small);line-height:1.5;margin-top:4px}
+  .box p{margin:6px 0}
+  .box a{color:#0e7490;text-decoration:none;font-weight:600}
+  .staledbg{font-family:monospace;overflow-wrap:anywhere}
+  main > .box{margin-bottom:var(--gap)}
+
+  /* The advice under the main reading: full width, so it stands out from the
+     boxes. Its text starts on the same edge as the rest of the card. */
+  .card > .verdict{margin:var(--pad) calc(-1*var(--pad)) calc(-1*var(--pad));
+    padding:13px var(--pad) var(--pad);border-top:1px solid;
+    border-radius:0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px)}
+  .verdict-h{display:flex;align-items:baseline;gap:9px;
+    font-size:var(--fs-title);font-weight:700;line-height:1.45}
+  .verdict-i{flex-shrink:0}
+  .verdict-sub{margin-top:6px}
   .verdict-warm{background:#fef7ed;color:#9a3412;border-top-color:#fed7aa}
   .verdict-cool{background:#eff6ff;color:#1d4ed8;border-top-color:#bfdbfe}
-  .verdict-neutral{background:#f1f5f9;color:#475569;border-top-color:#e2e8f0}
-  .seas-plain{opacity:.85;font-size:11px}
-  .k-sub{font-size:11px;color:#64748b;font-weight:400}
-  .cardtitle{font-size:14px;font-weight:700;margin:0 0 10px;display:flex;
-    align-items:center;gap:7px}
-  .cardtitle .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
-  .cardhint{font-size:12.5px;color:var(--muted);margin:-4px 0 10px;line-height:1.7}
-  .card.stale .v{color:#94a3b8 !important}
-  .stalebanner{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;
-    padding:9px 11px;margin:0 0 10px;font-size:11.5px;line-height:1.55;color:#92400e}
-  .stalebanner b{font-size:12.5px}
-  .staledbg{font-family:monospace;font-size:10px;opacity:.8;display:inline-block;margin-top:4px}
-  .offlinebar{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;
-    padding:10px 14px;margin-bottom:12px;text-align:center;font-size:13px;
-    font-weight:600;color:#92400e}
-  .offlinebar span{display:block;font-size:11px;font-weight:400;margin-top:3px;opacity:.85}
-  .iodage{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 11px;
-    margin:10px 0 0;font-size:12.5px;line-height:1.6;color:#92400e}
-  .iodneutral{background:#f8fafc;border:1px solid var(--line);border-left:3px solid #94a3b8;
-    border-radius:0 8px 8px 0;padding:11px 13px;margin:8px 0 0;font-size:12.5px;
-    line-height:1.6;color:#475569}
-  .iodfail{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:11px 13px;
-    margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#b91c1c}
-  .surgealert{background:#fef2f2;border:1.5px solid #f87171;border-radius:10px;
-    padding:12px 14px;margin:12px 0 0;font-size:13px;font-weight:600;line-height:1.55;
-    color:#b91c1c;box-shadow:0 1px 3px rgba(248,113,113,.2)}
-  .monofficial{margin:10px 0 0;font-size:12px;line-height:1.6;color:#64748b;
-    padding-top:8px;border-top:1px dashed var(--line)}
-  .outsyn{margin:10px 0 0;font-size:13px;line-height:1.6;color:#334155;
-    background:#f8fafc;border-radius:8px;padding:8px 10px}
-  .outsyn .outdate{color:#94a3b8;font-size:11.5px}
-  .mjowheelhome{margin:10px 0 2px;background:#f8fafc;
-    border:1px solid var(--line);border-radius:10px;padding:6px}
-  .mjowheelhome svg{width:100%;height:auto;display:block}
-  .share-panel{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;
-    padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
-  .share-head{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--ink)}
-  .share-edit{width:100%;box-sizing:border-box;font:13px/1.6 -apple-system,'Microsoft YaHei',sans-serif;
-    color:var(--ink);background:#f8fafc;border:1px solid var(--line);border-radius:10px;
-    padding:10px 12px;resize:vertical;min-height:150px}
-  .share-actions{display:flex;gap:10px;margin-top:12px}
-  .share-actions .btn{flex:1;margin:0}
-  /* ---- Info-guide overlay (full-screen, toggled) ---- */
+  .verdict-neutral{background:#f1f5f9;color:#334155;border-top-color:#e2e8f0}
+
+  .farm{background:linear-gradient(135deg,#fffbeb,#fef3c7);
+    border-color:#fde68a;color:#78350f}
+  .farm .cardtitle .dot{background:#d97706}
+
+  /* ---- Charts ---- */
+  .charttitle{font-weight:600}
+  /* Every bar is measured from the ZERO line, so an El Niño bar and a La Niña
+     bar of the same size match. The line sits in the middle; in a chart whose
+     readings all have one sign it sits at that edge (.up-only / .dn-only), so
+     no empty half is left between the bars and their dates. */
+  .spark{display:flex;align-items:stretch;gap:3px;height:62px;position:relative}
+  .spark .zeroline{position:absolute;left:0;right:0;top:50%;height:1px;
+    background:#94a3b8;pointer-events:none}
+  .bar-cell{flex:1;position:relative}
+  .bar{position:absolute;left:0;right:0;min-height:2px}
+  .bar.up{bottom:50%;border-radius:2px 2px 0 0}   /* warm: grows up from zero */
+  .bar.dn{top:50%;border-radius:0 0 2px 2px}      /* cool: grows down from zero */
+  .spark-wk{height:50px}
+  .spark-wk.up-only,.spark-wk.dn-only{height:25px}
+  .up-only .bar.up{bottom:0} .up-only .zeroline{top:100%}
+  .dn-only .bar.dn{top:0}    .dn-only .zeroline{top:0}
+  .axis-row{display:flex;gap:3px}
+  .card > .axis-row{margin-top:5px}
+  .axis-row span{flex:1 1 0;min-width:0;font-size:var(--fs-small);line-height:1.3;
+    white-space:nowrap}
+  .legend{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:var(--fs-small);line-height:1.45}
+  .legend i{display:inline-block;width:14px;height:11px;border-radius:2px;
+    margin-right:6px;vertical-align:-1px}
+  .wheel{background:var(--neutral-bg);border:1px solid var(--line);
+    border-radius:var(--r-box);padding:6px}
+  .wheel svg{width:100%;height:auto;display:block}
+  .nregions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  @media (min-width:480px){.nregions{grid-template-columns:repeat(4,1fr)}}
+  .nreg{border:1px solid var(--line);border-radius:var(--r-box);padding:6px 4px;
+    text-align:center;line-height:1.4}
+  .nreg.key{border-color:#f59e0b;background:#fffbeb}
+  .nreg .rk{font-size:var(--fs-small);white-space:nowrap}
+  .nreg .rv{font-size:var(--fs-title);font-weight:700;font-variant-numeric:tabular-nums}
+  .nreg .rv.na{color:#64748b}
+
+  /* ---- Panels that slide over the page: guide, share ---- */
   .help-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);
     z-index:200;display:none;align-items:flex-end;justify-content:center}
   .help-overlay.show{display:flex}
   .help-panel{background:var(--card);width:100%;max-width:560px;
     max-height:92vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;
     overflow:hidden;box-shadow:0 -4px 24px rgba(15,23,42,.2)}
-  .help-panel-head{display:flex;align-items:center;justify-content:space-between;
-    gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);
-    font-size:15px;font-weight:700;color:#0c4a6e;flex-shrink:0;
+  .help-panel-head,.nmapfull-head{display:flex;align-items:center;justify-content:space-between;
+    gap:10px;padding:12px var(--pad);border-bottom:1px solid var(--line);
+    font-size:var(--fs-title);font-weight:700;line-height:1.4;color:#0c4a6e;flex-shrink:0;
     background:var(--card)}
   .help-x{background:#f1f5f9;border:1px solid var(--line);border-radius:8px;
-    width:32px;height:32px;font-size:15px;color:#0c4a6e;cursor:pointer;
+    width:40px;height:40px;font-size:var(--fs-text);color:#0c4a6e;cursor:pointer;
     flex-shrink:0;line-height:1}
   .help-x:active{background:#e2e8f0}
-  .help-panel-body{overflow-y:auto;padding:6px 16px 24px;-webkit-overflow-scrolling:touch}
-  .help.help-panel-body > p{font-size:13px;line-height:1.6;margin:10px 0;color:var(--ink)}
+  .help-panel-body{overflow-y:auto;padding:var(--pad) var(--pad) 24px;-webkit-overflow-scrolling:touch}
   .help .hl-warm{color:#991b1b} .help .hl-cool{color:#1e40af}
-  .help .hl-neutral{color:#475569}
-  .help .nowline{background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;
-    padding:11px 12px;color:#0c4a6e;margin-top:14px}
-  .help .helpdiv{height:1px;background:var(--line);margin:14px 0 4px}
-  .help .helpnote{background:#f8fafc;border:1px solid var(--line);border-left:3px solid #94a3b8;
-    border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.6;color:#475569;margin:8px 0}
-  .help .iodcredit{background:#f0fdf4;border:1px solid #bbf7d0;border-left:3px solid #16a34a;
-    border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.6;color:#166534;margin:8px 0}
-  .help .maptitle{font-size:13px;font-weight:700;color:#0c4a6e;margin:14px 0 6px}
-  .help .mapwrap{background:#f8fafc;border:1px solid var(--line);border-radius:10px;
-    padding:8px}
+  .help .helpdiv{height:1px;background:var(--line);margin-top:var(--pad)}
+  .help .maptitle{font-weight:700;color:#0c4a6e}
+  .help .mapwrap{background:var(--neutral-bg);border:1px solid var(--line);
+    border-radius:var(--r-box);padding:8px}
   .help .ninomap{display:block;width:100%;height:auto}
+  .help .helpsrc{padding-top:var(--gap);border-top:1px solid var(--line)}
+  .help .helpsrc a{color:#0e7490;text-decoration:none}
+  .help .qrbox{text-align:center;padding-top:var(--gap);border-top:1px solid var(--line)}
+  .help .qrtitle{font-weight:700;color:#0c4a6e;margin-bottom:10px}
+  .help .qrframe{display:inline-block;background:#fff;padding:10px;border-radius:var(--r-box);
+    border:1px solid var(--line);width:160px;height:160px}
+  .help .qrimg{display:block;width:100%;height:100%}
+  .help .qrlink{display:block;margin-top:10px;color:#0e7490;text-decoration:none;
+    overflow-wrap:anywhere}
+  .share-panel{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;
+    max-height:92vh;overflow-y:auto;
+    padding:var(--pad) var(--pad) calc(var(--pad) + env(safe-area-inset-bottom,0px))}
+  .share-head{font-size:var(--fs-title);font-weight:700;line-height:1.4;margin:0 0 10px;color:var(--ink)}
+  .share-edit{display:block;width:100%;font:inherit;line-height:1.5;
+    color:var(--ink);background:var(--neutral-bg);border:1px solid var(--line);
+    border-radius:var(--r-box);padding:10px 12px;resize:vertical;min-height:150px}
+  .share-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:var(--gap)}
+  .share-actions .btn{flex:1 1 auto;width:auto;margin:0}
+  .shot-one{max-height:52vh;overflow:auto;border:1px solid var(--line);
+    border-radius:var(--r-box);margin:4px 0 8px;background:#e0f2fe}
+  .shot-one img{width:100%;display:block}
+  .shot-msg{color:var(--ink);margin:6px 0}
+  .shot-skip{margin:6px 0}
+
   /* ---- Niño region map (real projection, canvas) ---- */
   .nmap{position:relative}
   /* pan-y, not none: a vertical swipe must still scroll the card list;
@@ -159,33 +216,30 @@
   .ninocanvas{display:block;width:100%;border-radius:8px;background:#f8fafc;
     touch-action:pan-y}
   .mapfoot{display:flex;flex-direction:column;gap:7px;margin-top:7px}
-  .mapctl{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .mapctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .mapctl-z{gap:10px}
   .mapgap{width:6px}
   /* One segmented control, nowrap: the -/+ pair must never be split across
      lines, and each half needs a thumb-sized target. */
   .mapzoom{display:inline-flex;flex-wrap:nowrap;align-items:stretch;flex-shrink:0;
     border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f1f5f9}
-  .mapzoom .zbtn{border:0;border-radius:0;background:transparent;color:#334155;
-    min-width:44px;min-height:34px;padding:0 12px;font-size:17px;font-weight:600;
+  .mapzoom .zbtn{border:0;border-radius:0;background:transparent;color:var(--text);
+    min-width:44px;min-height:40px;padding:0 12px;font-size:var(--fs-text);font-weight:600;
     line-height:1;display:flex;align-items:center;justify-content:center}
   .mapzoom .zbtn:active{background:#dbe3ea}
   /* The card's map is a preview button. No touch-action override anywhere on
      it, so the page scrolls over it like it would over an image. */
   .nmapopen{display:block;width:100%;padding:0;border:0;background:transparent;
-    cursor:pointer;position:relative;border-radius:8px;overflow:hidden}
-  .nmapcue{position:absolute;right:8px;bottom:8px;font-size:11.5px;font-weight:600;
-    line-height:1;padding:6px 10px;border-radius:999px;pointer-events:none;
+    cursor:pointer;position:relative;border-radius:var(--r-box);overflow:hidden}
+  .nmapcue{position:absolute;right:8px;bottom:8px;font-size:var(--fs-small);font-weight:600;
+    line-height:1;padding:8px 10px;border-radius:8px;pointer-events:none;
     background:rgba(12,74,110,.88);color:#fff;box-shadow:0 1px 6px rgba(12,74,110,.3)}
   /* Fullscreen map. Here touch-action:none is simply correct -- there is
      nothing behind it that wants the gesture. */
   .nmapfull{position:fixed;inset:0;z-index:240;background:var(--card);
     display:none;flex-direction:column}
   .nmapfull.show{display:flex}
-  .nmapfull-head{display:flex;align-items:center;justify-content:space-between;
-    gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);
-    font-size:15px;font-weight:700;color:#0c4a6e;flex-shrink:0;
-    padding-top:calc(12px + env(safe-area-inset-top))}
+  .nmapfull-head{padding-top:calc(12px + env(safe-area-inset-top))}
   .nmapfull-canvas{flex:1 1 auto;min-height:0;position:relative;background:#f8fafc}
   .nmapfull-canvas .ninocanvas{width:100%;height:100%;border-radius:0;
     touch-action:none}
@@ -228,7 +282,7 @@
   .nmapfull-ctl .mapctl{flex-wrap:wrap;min-width:0}
   .nmapfull-ctl .sstseek{min-width:0}
   .sstnote.bad{color:#b91c1c}
-  .sstlbl{margin-left:0;margin-right:2px;font-weight:600;color:#334155;white-space:nowrap}
+  .sstlbl{margin-left:0;margin-right:2px;font-weight:600;color:var(--text);white-space:nowrap}
   .mapbtn:disabled{opacity:.45;cursor:default}
   body.nmap-locked{overflow:hidden}
   .mapctl-sst{gap:8px}
@@ -236,139 +290,58 @@
   .sstseek{flex:1;min-width:70px;accent-color:#0c4a6e;height:26px}
   /* Only the date stays on one line -- it is short, and a fixed width stops the
      legend beside it jumping every time the digits change. */
-  .sstdate{margin-left:0;font-weight:600;color:#334155;white-space:nowrap;
+  .sstdate{margin-left:0;font-weight:600;color:var(--text);white-space:nowrap;
     min-width:5.6em;text-align:right}
   .mapctl-sst{flex-direction:column;align-items:stretch;gap:7px}
-  .sstlegend{display:flex;align-items:center;gap:7px;font-size:10.5px;
-    color:var(--muted);font-variant-numeric:tabular-nums}
+  .sstlegend{display:flex;align-items:center;gap:7px;font-size:var(--fs-small);
+    font-variant-numeric:tabular-nums}
   .sstlegend i{flex:1;height:10px;border-radius:3px;border:1px solid var(--line)}
-  .sstnote{margin-left:0;white-space:normal;line-height:1.55}
+  .sstnote{margin-left:0;white-space:normal;line-height:1.5}
   /* New-build bar. Fixed above everything, including the fullscreen map, so a
      deploy is never hidden behind whatever the user has open. */
   .swbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));
     z-index:300;display:flex;align-items:center;gap:10px;
     background:#0c4a6e;color:#fff;border-radius:12px;padding:11px 12px 11px 15px;
-    box-shadow:0 4px 18px rgba(15,23,42,.28);font-size:13.5px;font-weight:600;
+    box-shadow:0 4px 18px rgba(15,23,42,.28);font-weight:600;line-height:1.4;
     max-width:560px;margin:0 auto}
   .swbar span{flex:1}
-  .swbar button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+  .swbar button{font:inherit;font-weight:700;cursor:pointer;
     background:#fff;color:#0c4a6e;border:0;border-radius:8px;padding:8px 13px;
-    min-height:34px;flex-shrink:0}
+    min-height:40px;flex-shrink:0}
   .swbar button:disabled{opacity:.6}
-  .swver{font-variant-numeric:tabular-nums;opacity:.75}
+  .swver{font-size:var(--fs-small);text-align:center;margin:var(--gap) 0;font-variant-numeric:tabular-nums}
   /* While rotation is armed the canvas is visibly different -- otherwise the
      page not scrolling looks like the app has frozen. */
   .mapzoom .zlvl{display:flex;align-items:center;justify-content:center;
-    min-width:46px;padding:0 6px;background:#fff;font-size:11.5px;color:var(--muted);
+    min-width:46px;padding:0 6px;background:#fff;font-size:var(--fs-small);
     font-variant-numeric:tabular-nums;
     border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  .mapbtn{font:inherit;font-size:11.5px;line-height:1;padding:5px 8px;cursor:pointer;
-    background:#f1f5f9;color:#334155;border:1px solid var(--line);border-radius:7px}
+  .mapbtn{font:inherit;font-size:var(--fs-small);line-height:1;padding:8px 10px;min-height:40px;
+    cursor:pointer;background:#f1f5f9;color:var(--text);border:1px solid var(--line);border-radius:7px}
   .mapbtn.on{background:#0c4a6e;border-color:#0c4a6e;color:#fff}
-  .mapbtn.zoom{min-width:30px;font-size:14px;font-weight:600;padding:3px 8px}
   .mapbtn:disabled{opacity:.38;cursor:default}
-  .mapread{margin-left:auto;font-size:10.5px;color:var(--muted);
+  .mapread{margin-left:auto;font-size:var(--fs-small);line-height:1.4;
     font-variant-numeric:tabular-nums;white-space:normal}
-  .nregions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-  .nreg{border:1px solid var(--line);border-radius:9px;padding:6px 4px;text-align:center}
-  .nreg.key{border-color:#f59e0b;background:#fffbeb}
-  .nreg .rk{font-size:10.5px;color:var(--muted);white-space:nowrap}
-  .nreg .rv{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;
-    line-height:1.35}
-  .nreg .rv.na{color:#94a3b8;font-weight:400}
-  .maplegend{display:flex;gap:10px;align-items:center;justify-content:center;
-    font-size:10.5px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
-  .maplegend i{display:inline-block;width:16px;height:9px;border-radius:2px;
-    vertical-align:-1px;margin-right:4px}
-  .mapnote{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:8px}
-  .wktrend{font-size:11.5px;color:var(--muted);margin:13px 0 -2px}
-  .spark.spark-wk{height:50px;gap:2px}
-  .spark.spark-wk + .axis-row{gap:2px}
-  .help .outlook{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;
-    padding:11px 12px;margin-top:10px}
-  .help .outlook-h{font-size:12px;font-weight:700;color:#92400e;margin-bottom:6px}
-  .help .outlook p{font-size:12px;line-height:1.6;color:#78350f;margin:0 0 8px}
-  .help .outlook a{font-size:12px;color:#0e7490;text-decoration:none;font-weight:600}
-  .row{display:flex;justify-content:space-between;align-items:baseline;
-    padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
-  .row:last-child{border-bottom:none}
-  .row .k{color:var(--muted)}
-  .row .v{font-weight:700;font-variant-numeric:tabular-nums}
-  .v.warm{color:var(--warm)} .v.cool{color:var(--cool)} .v.neutral{color:var(--ink)}
-  /* Diverging bar chart: every bar is measured from the ZERO line in the middle.
-     Previously positive bars were stuck to the container's bottom edge and
-     negative ones to its top edge, so the two signs hung off opposite sides of
-     the box with no shared baseline — an El Niño bar and a La Niña bar of the
-     same magnitude did not line up, and a lone positive bar looked like it was
-     floating. */
-  .spark{display:flex;align-items:stretch;gap:3px;height:62px;margin:8px 0 2px;position:relative}
-  .spark .zeroline{position:absolute;left:0;right:0;top:50%;height:1px;
-    background:#94a3b8;opacity:.5;pointer-events:none}
-  .bar-cell{flex:1;position:relative}
-  .bar{position:absolute;left:0;right:0;min-height:2px}
-  .bar.up{bottom:50%;border-radius:2px 2px 0 0}   /* warm: grows up from zero */
-  .bar.dn{top:50%;border-radius:0 0 2px 2px}      /* cool: grows down from zero */
-  .axis-row{display:flex;gap:3px;margin-top:4px}
-  .axis-row span{flex:1;display:flex;flex-direction:column;align-items:center;
-    line-height:1.25;white-space:nowrap}
-  .axis-row b{font-size:9px;font-weight:600;color:var(--muted)}
-  .axis-row i{font-size:8px;font-style:normal;color:#64748b}
-  .farm{background:linear-gradient(135deg,#fffbeb,#fef3c7);
-    border-color:#fde68a}
-  .farm .cardtitle .dot{background:#d97706}
-  .farm p{font-size:13.5px;line-height:1.65;margin:7px 0;color:#78350f}
-  .meta{font-size:11px;color:var(--muted);text-align:center;margin:4px 0 16px}
-  .help .helpsrc{font-size:11px;color:var(--muted);line-height:1.7;
-    margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-  .help .helpsrc a{color:#0e7490;text-decoration:none}
-  .help .qrbox{text-align:center;margin-top:16px;padding-top:14px;
-    border-top:1px solid var(--line)}
-  .help .qrtitle{font-size:13px;font-weight:700;color:#0c4a6e;margin-bottom:10px;
-    font-family:inherit}
-  .help .qrframe{display:inline-block;background:#fff;padding:10px;border-radius:10px;
-    border:1px solid var(--line);width:160px;height:160px}
-  .help .qrimg{display:block;width:100%;height:100%}
-  .help .qrlink{display:block;margin-top:10px;font-size:12px;color:#0e7490;
-    text-decoration:none;word-break:break-all;font-weight:400;font-family:inherit}
-  .help .qrhint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;
-    font-family:inherit}
-  .help .helpclose{display:block;width:100%;margin-top:16px;padding:11px;
-    background:#f1f5f9;color:#0c4a6e;border:1px solid var(--line);border-radius:10px;
-    font-size:13px;font-weight:600;cursor:pointer}
-  .help .helpclose:active{background:#e2e8f0}
-  .loading{text-align:center;padding:40px 16px;color:var(--muted);font-size:14px}
+
+  /* ---- Page furniture ---- */
+  .loading{text-align:center;padding:40px 16px}
   .spinner{width:28px;height:28px;border:3px solid var(--line);
     border-top-color:#0e7490;border-radius:50%;margin:0 auto 12px;
     animation:spin 1s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;
-    border-radius:12px;padding:14px;font-size:13px;margin-bottom:12px}
-  .err b{display:block;margin-bottom:4px}
-  .btn{display:block;width:100%;background:#0e7490;color:#fff;border:none;
-    border-radius:10px;padding:12px;font-size:14px;font-weight:600;
-    cursor:pointer;margin-top:8px}
-  .btn.ghost{background:#f1f5f9;color:#0f172a;border:1px solid var(--line)}
-  .btn.wabtn{background:#25D366;color:#fff;border:none;display:flex;
-    align-items:center;justify-content:center;gap:8px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    min-height:48px;background:#0e7490;color:#fff;border:1px solid transparent;
+    border-radius:var(--r-box);padding:9px 14px;font-size:var(--fs-text);font-weight:700;
+    line-height:1.35;cursor:pointer;margin-top:8px}
+  .btn.ghost{background:#f1f5f9;color:var(--ink);border-color:var(--line)}
+  .btn.wabtn{background:#25D366}
   .btn.wabtn:active{background:#1eb857}
-  .btn.imgbtn{background:#0c4a6e;color:#fff;display:flex;align-items:center;
-    justify-content:center;gap:10px;font-size:17px;border-radius:10px}
+  .btn.imgbtn{background:#0c4a6e}
   .btn.imgbtn:active{background:#083a57}
-  .shot-one{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:4px 0 8px;background:#e0f2fe}
-  .shot-one img{width:100%;display:block}
-  .shot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}
-  .shot-grid img{width:100%;border:1px solid var(--line);border-radius:8px;display:block;background:#f0f9ff}
-  .shot-msg{font-size:17px;font-weight:500;color:var(--ink);line-height:1.5;margin:6px 0}
-  .shot-skip{font-size:16px;font-weight:500;color:#92400e;background:#fffbeb;
-    border:1px solid #fcd34d;border-radius:8px;padding:8px 10px;margin:6px 0}
-  .legend{display:flex;gap:14px;justify-content:center;font-size:11px;
-    color:var(--muted);margin-top:8px}
-  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;
-    margin-right:4px;vertical-align:middle}
   .boot{position:fixed;inset:0;background:linear-gradient(135deg,#0c4a6e,#0e7490);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     color:#fff;z-index:99}
-  .boot h2{font-size:20px;margin:14px 0 4px}.boot p{font-size:13px;opacity:.8}
+  .boot h2{font-size:20px;margin:14px 0 4px}.boot p{margin:0}
   /* First launch: pick a language (sits above the boot splash) */
   .onboard{position:fixed;inset:0;z-index:100;overflow:auto;
     background:linear-gradient(135deg,#0c4a6e,#0e7490);color:#fff;
@@ -377,15 +350,15 @@
   .ob-in{max-width:420px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:22px}
   .ob-top{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
   .ob-top img{width:64px;height:64px;border-radius:14px}
-  .ob-top b{font-size:17px}.ob-top span{font-size:13px;opacity:.8}
+  .ob-top span{font-size:var(--fs-small)}
   .ob-pick{text-align:center;margin-top:auto}
   .ob-pick h2{font-size:22px;margin:0;line-height:1.35}
-  .ob-pick h2 + h2{font-size:17px;font-weight:600;opacity:.8}
+  .ob-pick h2 + h2{font-size:var(--fs-title);font-weight:600}
   .ob-langs{display:flex;flex-direction:column;gap:10px;margin-bottom:auto}
   .ob-langs button{display:flex;justify-content:space-between;align-items:center;width:100%;
     background:#fff;color:var(--ink);border:2px solid transparent;border-radius:12px;
-    padding:15px 16px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
-  .ob-langs button span{font-weight:500;color:var(--muted);font-size:13px}
+    padding:15px 16px;font-size:var(--fs-text);font-weight:700;cursor:pointer;font-family:inherit}
+  .ob-langs button span{font-weight:500;color:var(--muted);font-size:var(--fs-small)}
   .ob-langs button[aria-pressed="true"]{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(125,211,252,.35)}
   .ob-langs button:active{transform:scale(.98)}
 </style>
@@ -774,7 +747,7 @@ function buildBase(V){
 
   var placed = [];
   ctx.textBaseline='middle';
-  fs = Math.round(clamp(V.w/40, 10, 13));
+  fs = Math.round(clamp(V.w/24, 12, 15));
   ctx.font='700 '+fs+'px system-ui,-apple-system,sans-serif';
   for (i=0;i<REGIONS.length;i++){
     r=REGIONS[i];
@@ -786,7 +759,7 @@ function buildBase(V){
     place(ctx, placed, (r.id==='1+2' ? 'Niño 1+2' : 'Niño '+r.id),
           q0[0], q0[1]+dy, r.key ? '#92400e' : '#1e293b', 'center', fs);
   }
-  fs = Math.round(clamp(V.w/46, 9, 12));
+  fs = Math.round(clamp(V.w/26, 11, 14));
   ctx.font='600 '+fs+'px system-ui,-apple-system,sans-serif';
   for (i=0;i<MARKS.length;i++){
     q=project(V, MARKS[i].lon, MARKS[i].lat); if (!q) continue;
@@ -2316,6 +2289,16 @@ function strengthOf(anom){
   if (a < 2.0) return 'strong';
   return 'verystrong';
 }
+// A CPC week ("16DEC2026") in the reader's language. Built in UTC because
+// shotDate() reads UTC: going through weekTs(), which is local midnight, showed
+// the day before anywhere east of Greenwich, Malaysia included.
+function weekDate(d, brief){
+  var m = String(d).match(/^(\d{1,2})([A-Za-z]{3})(\d{4})$/);
+  var mon = m ? MONTHS[m[2].toUpperCase()] : undefined;
+  if (mon === undefined) return String(d);
+  if (!brief) return shotDate(Date.UTC(+m[3], mon, +m[1]));
+  return LANG === 'zh' ? (mon+1)+'月'+(+m[1])+'日' : (+m[1])+' '+monAbbr(mon+1);
+}
 // IOD phase from the DMI value. Standard thresholds: +/-0.4 deg C.
 var IOD_THRESH = 0.4;
 function iodPhaseOf(v){
@@ -2326,8 +2309,7 @@ function iodPhaseOf(v){
 // Short month name in the current language for a 1-12 month number.
 function mjoDateTxt(m){
   return LANG === 'zh' ? m.year+'年'+m.month+'月'+m.day+'日'
-       : LANG === 'ms' ? m.day+' '+monthName(m.month)+' '+m.year
-                       : monthName(m.month)+' '+m.day+', '+m.year;
+                       : m.day+' '+monthName(m.month)+' '+m.year;
 }
 function monthName(m){
   if (LANG === 'zh') return m + '月';
@@ -2360,7 +2342,7 @@ function fmtCacheTime(ms){
   try {
     var d = new Date(ms);
     var pad = function(x){ return (x<10?'0':'')+x; };
-    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+    return shotDate(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
       +' '+pad(d.getHours())+':'+pad(d.getMinutes());
   } catch(e){ return ''; }
 }
@@ -2506,6 +2488,13 @@ function seasonalVerdict(phase, wkPhase){
     text: tr('verdictNeutral') };
 }
 
+// The two parts that every card repeats. sub = small second line under the label.
+function cardTitle(key){ return '<div class="cardtitle"><span class="dot"></span>'+tr(key)+'</div>'; }
+function row(label, value, cls, sub){
+  return '<div class="row"><span class="k">'+label+(sub ? '<span class="k-sub">'+sub+'</span>' : '')
+    +'</span><span class="v'+(cls ? ' '+cls : '')+'">'+value+'</span></div>';
+}
+
 // Expand a 3-letter season code (e.g. "MAM") to plain month names so the
 // label carries its own meaning without needing the help card.
 var SEAS_MONTHS = {
@@ -2568,11 +2557,11 @@ function iodCard(iod){
     var neutralOk = iod.neutral && iod.asOf && bomDateTs(iod.asOf) > 0
                     && (Date.now() - bomDateTs(iod.asOf)) <= 35*24*3600*1000;
     return '<div class="card">'
-      +'<div class="cardtitle"><span class="dot"></span>'+tr('iodTitle')+'</div>'
+      +cardTitle('iodTitle')
       +'<div class="cardhint">'+tr('iodHint')+'</div>'
       +(neutralOk
-        ? '<div class="iodneutral">'+tr('iodNeutralNoVal').replace('{d}', iod.asOf)+'</div>'
-        : '<div class="iodfail">'+tr('iodFail')+'</div>')
+        ? '<div class="box">'+tr('iodNeutralNoVal').replace('{d}', outDate(iod.asOf))+'</div>'
+        : '<div class="box box-alert">'+tr('iodFail')+'</div>')
     +'</div>';
   }
   var v = iod.value;
@@ -2584,26 +2573,25 @@ function iodCard(iod){
   // Monthly and weekly sources are judged on their own yardsticks, and a value
   // with no parseable date counts as too old (see iodTooOld / ageDays).
   var tooOld = iodTooOld(iod);
-  var asOfTxt = iod.asOf ? iod.asOf : '';
+  var asOfTxt = outDate(iod.asOf);
 
   var html = '<div class="card">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('iodTitle')+'</div>'
+    +cardTitle('iodTitle')
     +'<div class="cardhint">'+tr('iodHint')+'</div>'
-    +'<div class="iodhead">'
+    +'<div class="cardhead">'
       +'<span class="phase-badge '+badgeCls+'">'+phaseLbl+'</span>'
-      +'<div class="iodnum" style="color:'+col+'">'+fmt(v)+'</div>'
-      +'<div class="anomunit">'+tr('iodUnit')+'</div>'
+      +'<div class="bignum" style="color:'+col+'">'+fmt(v)+'</div>'
+      +'<div>'+tr('iodUnit')+'</div>'
     +'</div>';
   if (tooOld) {
     // Value present but the source date is stale — flag it (advice withheld
     // in the orchard card too).
-    html += '<div class="iodage">'+tr(iod.monthly?'iodAgedMon':'iodAged').replace('{m}', asOfTxt)+'</div>';
+    html += '<div class="box box-warn">'+tr(iod.monthly?'iodAgedMon':'iodAged').replace('{m}', asOfTxt)+'</div>';
   }
-  html += '<div class="row" style="margin-top:8px"><span class="k">'+tr('iodLatest')+'</span><span class="v '+pClass+'">'+(asOfTxt?asOfTxt+' · ':'')+fmt(v)+'</span></div>'
-    +'<div class="row"><span class="k">'+tr('iodSrc')+'</span><span class="v iodsrc">'
-      +(iod.monthly ? 'NOAA PSL' : iod.computed ? 'NOAA OISST' : 'BOM')+'</span></div>'
-    +(iod.monthly ? '<div class="iodneutral">'+tr('iodMonthlyNote').replace('{m}', iod.ym||asOfTxt)+'</div>'
-     : iod.computed ? '<div class="iodneutral">'+tr('iodComputedNote')+'</div>' : '')
+  html += row(tr('iodLatest'), (asOfTxt?asOfTxt+' · ':'')+fmt(v), pClass)
+    + row(tr('iodSrc'), iod.monthly ? 'NOAA PSL' : iod.computed ? 'NOAA OISST' : 'BOM', 'src')
+    +(iod.monthly ? '<div class="box">'+tr('iodMonthlyNote').replace('{m}', iod.ym||asOfTxt)+'</div>'
+     : iod.computed ? '<div class="box">'+tr('iodComputedNote')+'</div>' : '')
   +'</div>';
   return html;
 }
@@ -2653,11 +2641,11 @@ function mjoCard(mjo){
   if (stale){
     // Old data — show it honestly as out of date, no phase advice, no wet/dry.
     return '<div class="card">'
-      +'<div class="cardtitle"><span class="dot"></span>'+tr('mjoTitle')+'</div>'
+      +cardTitle('mjoTitle')
       +'<div class="cardhint">'+tr('mjoHint')+'</div>'
-      +'<div class="iodfail">'+tr('mjoStale').replace('{d}', dateTxt).replace('{n}', ageDays)+'</div>'
-      +'<div class="row" style="margin-top:8px"><span class="k">'+tr('mjoNowLabel').replace(/[:：]\s*$/,'')+'</span><span class="v" style="font-weight:400;color:var(--muted)">'+dateTxt+'</span></div>'
-      +'<div class="row"><span class="k">'+tr('iodSrc')+'</span><span class="v iodsrc">NOAA</span></div>'
+      +'<div class="box box-alert">'+tr('mjoStale').replace('{d}', dateTxt).replace('{n}', ageDays)+'</div>'
+      + row(tr('mjoNowLabel').replace(/[:：]\s*$/,''), dateTxt)
+      + row(tr('iodSrc'), 'NOAA', 'src')
     +'</div>';
   }
 
@@ -2677,25 +2665,26 @@ function mjoCard(mjo){
     (eff==='wet'?tr('mjoWet'):eff==='dry'?tr('mjoDry'):tr('mjoTrans'));
 
   var html = '<div class="card">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('mjoTitle')+'</div>'
+    +cardTitle('mjoTitle')
     +'<div class="cardhint">'+tr('mjoHint')+'</div>'
-    +'<div class="iodhead">'
+    +'<div class="cardhead">'
       +'<span class="phase-badge '+badgeCls+'">'+badgeLbl+'</span>'
-      +'<div class="iodnum" style="color:'+col+'">'+mjo.phase+'<span style="font-size:18px;font-weight:600;color:var(--muted)"> · '+mjo.amp.toFixed(2)+'</span></div>'
-      +'<div class="anomunit">'+tr('mjoUnit')+'</div>'
+      +'<div class="bignum" style="color:'+col+'">'+mjo.phase+'<small> · '+mjo.amp.toFixed(2)+'</small></div>'
+      +'<div>'+tr('mjoUnit')+'</div>'
     +'</div>'
     // The phase wheel (with the 40-day trail) on the home screen, so the phase
     // and its direction of travel are visible without opening the guide.
-    +'<div class="mjowheelhome">'+mjoWheel(mjo)+'</div>';
+    +'<div class="wheel">'+mjoWheel(mjo, true)+'</div>'
+    + mjoWheelKey();
   if (!active){
-    html += '<div class="iodage">'+tr('mjoWeakNote')+'</div>';
+    html += '<div class="box box-warn">'+tr('mjoWeakNote')+'</div>';
   } else if (meaning){
     var mc = eff==='wet'?'cool':eff==='dry'?'warm':'';
-    html += '<div class="row" style="margin-top:8px"><span class="k">'+tr('mjoRegionLbl')+'</span><span class="v">'+tr(mjoRegionKey(mjo.phase))+'</span></div>'
-      +'<div class="row"><span class="k">'+tr('mjoPhaseLbl')+' · '+tr('mjoAmpLbl')+'</span><span class="v '+mc+'">'+tr(eff==='wet'?'mjoWet':eff==='dry'?'mjoDry':'mjoTrans')+'</span></div>';
+    html += row(tr('mjoRegionLbl'), tr(mjoRegionKey(mjo.phase)))
+      + row(tr('mjoPhaseLbl')+' · '+tr('mjoAmpLbl'), meaning, mc);
   }
-  html += '<div class="row"><span class="k">'+tr('mjoNowLabel').replace(/[:：]\s*$/,'')+'</span><span class="v" style="font-weight:400;color:var(--muted)">'+dateTxt+'</span></div>'
-    +'<div class="row"><span class="k">'+tr('iodSrc')+'</span><span class="v iodsrc">NOAA</span></div>'
+  html += row(tr('mjoNowLabel').replace(/[:：]\s*$/,''), dateTxt)
+    + row(tr('iodSrc'), 'NOAA', 'src')
   +'</div>';
   return html;
 }
@@ -2731,37 +2720,35 @@ function monsoonCard(mon){
   var msiTxt = (!gap && typeof mon.msi==='number') ? mon.msi.toFixed(1)+' m/s' : '—';
 
   var html = '<div class="card" id="moncard">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('monTitle')+'</div>'
+    +cardTitle('monTitle')
     +'<div class="cardhint">'+tr('monHint')+'</div>'
-    +'<div style="text-align:center;margin:8px 0 2px">'
+    +'<div class="cardhead">'
       +'<span class="phase-badge '+statusCls+'">'+statusLbl+'</span>'
     +'</div>';
 
   if (gap){
-    html += '<div class="iodage">'+monGapText(gap)+'</div>';
+    html += '<div class="box box-warn">'+monGapText(gap)+'</div>';
   } else if (surgeActive){
     // active surge — the high-alert state
-    html += '<div class="surgealert">'+tr('monSurgeOn').replace('{v}', msiTxt)+'</div>';
+    html += '<div class="box box-alert surge">'+tr('monSurgeOn').replace('{v}', msiTxt)+'</div>';
   } else if (surgeSeason){
     // NE season, no surge currently
-    html += '<div class="verdict verdict-neutral" style="margin-top:12px;border-radius:10px;border:none">'+tr('monSurgeOff').replace('{v}', msiTxt)+'</div>';
+    html += '<div class="box">'+tr('monSurgeOff').replace('{v}', msiTxt)+'</div>';
   } else {
     // not NE season — surge not applicable
-    html += '<div class="cardhint" style="margin:10px 0 0">'+tr('monSurgeNA')+'</div>';
+    html += '<div class="box">'+tr('monSurgeNA')+'</div>';
   }
   // Usable, but not from this load: say which day it is from.
   if (!gap && MON.state !== 'ok')
-    html += '<div class="iodage">'+tr(MON.state==='loading' ? 'monSavedLoading' : 'monSavedFailed')
+    html += '<div class="box box-warn">'+tr(MON.state==='loading' ? 'monSavedLoading' : 'monSavedFailed')
       .replace('{d}', shotDate(monTs(mon)))+'</div>';
 
   // detail rows
-  html += '<div class="row" style="margin-top:8px"><span class="k">'+tr('monStatusLbl')+'</span><span class="v">'+statusLbl+'</span></div>';
-  if (surgeSeason){
-    html += '<div class="row"><span class="k">'+tr('monMsiLbl')+'</span><span class="v '+(surgeActive?'cool':'')+'">'+msiTxt+'</span></div>';
-  }
-  if (!gap) html += '<div class="row"><span class="k">'+tr('monDateLbl')+'</span><span class="v">'+shotDate(monTs(mon))+'</span></div>';
-  html += '<div class="row"><span class="k">'+tr('monSrc')+'</span><span class="v iodsrc">Open-Meteo · 925 hPa</span></div>'
-    +'<div class="monofficial">'+tr('monOfficial')+'</div>'
+  html += row(tr('monStatusLbl'), statusLbl);
+  if (surgeSeason) html += row(tr('monMsiLbl'), msiTxt, surgeActive?'cool':'');
+  if (!gap) html += row(tr('monDateLbl'), shotDate(monTs(mon)));
+  html += row(tr('monSrc'), 'Open-Meteo · 925 hPa', 'src')
+    +'<div class="note">'+tr('monOfficial')+'</div>'
   +'</div>';
   return html;
 }
@@ -2867,8 +2854,13 @@ function iodMap(){  var t = function(k){ return tr(k); };
 // MJO phase wheel: the standard 8-phase RMM diagram. Highlights the current
 // phase, marks the Maritime Continent (phases 4-5, "us"), and plots the
 // current (RMM1,RMM2) point. mjo = parsed row or null.
-function mjoWheel(mjo){  var t = function(k){ return tr(k); };
-  var cx=150, cy=130, R=92, rIn=26;   // wider box: the side labels need room
+// keyBelow: leave the written key out of the drawing, for places that print
+// mjoWheelKey() under it. The shared picture keeps it in the drawing.
+function mjoWheelKey(){
+  return '<div class="legend"><span>'+tr('mjoWhKey1')+'</span><span>'+tr('mjoWhKey2')+'</span></div>';
+}
+function mjoWheel(mjo, keyBelow){  var t = function(k){ return tr(k); };
+  var cx=150, cy=130, R=86, rIn=26;   // small enough to leave the side labels room
   function pol(ang,r){ var a=ang*Math.PI/180; return [cx+r*Math.cos(a), cy - r*Math.sin(a)]; }
   function wedge(a0,a1,fill){
     var p0=pol(a0,rIn), p1=pol(a0,R), p2=pol(a1,R), p3=pol(a1,rIn);
@@ -2884,7 +2876,7 @@ function mjoWheel(mjo){  var t = function(k){ return tr(k); };
   var cur = mjo ? mjo.phase : 0;
   var active = mjo && mjo.amp>=1;
   // viewBox tall enough for the bottom region label to sit clear of the edge
-  var svg='<svg viewBox="0 0 300 284" class="ninomap" role="img" aria-label="MJO phase wheel">';
+  var svg='<svg viewBox="0 0 300 '+(keyBelow?250:284)+'" class="ninomap" role="img" aria-label="MJO phase wheel">';
   for (var ph=1; ph<=8; ph++){
     var a=PH[ph];
     var fill='#f1f5f9';
@@ -2903,27 +2895,29 @@ function mjoWheel(mjo){  var t = function(k){ return tr(k); };
     }
     svg+=wedge(a[0],a[1],fill);
     var mid=(a[0]+a[1])/2, lp=pol(mid,(R+rIn)/2);
-    svg+='<text x="'+lp[0].toFixed(1)+'" y="'+(lp[1]+3).toFixed(1)+'" font-size="10" font-weight="bold" fill="#475569" text-anchor="middle">'+ph+'</text>';
+    svg+='<text x="'+lp[0].toFixed(1)+'" y="'+(lp[1]+5).toFixed(1)+'" font-size="15" font-weight="bold" fill="#334155" text-anchor="middle">'+ph+'</text>';
   }
   // amplitude=1 inner circle (the "active" threshold). Label sits on its lower
   // rim (not dead-center) so the plotted point never collides with the text.
   svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rIn+'" fill="#fff" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
-  svg+='<text x="'+cx+'" y="'+(cy+rIn-5)+'" font-size="7" fill="#94a3b8" text-anchor="middle">amp 1</text>';
+  svg+='<text x="'+cx+'" y="'+(cy+rIn-5)+'" font-size="9" fill="#475569" text-anchor="middle">amp 1</text>';
   // Region labels around the ring. These MUST match the wedge angles above:
   // phases 4-5 (Maritime Continent, us) sit on the RIGHT, 6-7 top, 8-1 left,
   // 2-3 bottom. They were previously rotated a quadrant, so the wheel said the
   // Maritime Continent was at the bottom where phases 2-3 actually are — the
   // opposite of what the same app's advice text and yellow band both say.
-  svg+='<text x="'+cx+'" y="18" font-size="8.5" fill="#64748b" text-anchor="middle">'+t('mjoRegWPac')+'</text>';          // 6-7
-  svg+='<text x="'+cx+'" y="240" font-size="8.5" fill="#64748b" text-anchor="middle">'+t('mjoRegIndian')+'</text>';        // 2-3
-  svg+='<text x="4" y="'+(cy-2)+'" font-size="7.5" fill="#64748b" text-anchor="start">'+t('mjoWhHemA')+'</text>';          // 8-1
-  svg+='<text x="4" y="'+(cy+9)+'" font-size="7.5" fill="#64748b" text-anchor="start">'+t('mjoWhHemB')+'</text>';
-  svg+='<text x="296" y="'+(cy-2)+'" font-size="7.5" font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarA')+'</text>';  // 4-5 (us)
-  svg+='<text x="296" y="'+(cy+9)+'" font-size="7.5" font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarB')+'</text>';
+  svg+='<text x="'+cx+'" y="22" font-size="13" fill="#334155" text-anchor="middle">'+t('mjoRegWPac')+'</text>';          // 6-7
+  svg+='<text x="'+cx+'" y="242" font-size="13" fill="#334155" text-anchor="middle">'+t('mjoRegIndian')+'</text>';        // 2-3
+  svg+='<text x="4" y="'+(cy-4)+'" font-size="11" fill="#334155" text-anchor="start">'+t('mjoWhHemA')+'</text>';          // 8-1
+  svg+='<text x="4" y="'+(cy+10)+'" font-size="11" fill="#334155" text-anchor="start">'+t('mjoWhHemB')+'</text>';
+  svg+='<text x="296" y="'+(cy-4)+'" font-size="11" font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarA')+'</text>';  // 4-5 (us)
+  svg+='<text x="296" y="'+(cy+10)+'" font-size="10.5" font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarB')+'</text>';
   // Written key: the picture and the words now have to agree, and a reader who
   // misreads the ring can still get the mapping right.
-  svg+='<text x="'+cx+'" y="264" font-size="7" fill="#94a3b8" text-anchor="middle">'+t('mjoWhKey1')+'</text>';
-  svg+='<text x="'+cx+'" y="276" font-size="7" fill="#94a3b8" text-anchor="middle">'+t('mjoWhKey2')+'</text>';
+  if (!keyBelow){
+  svg+='<text x="'+cx+'" y="264" font-size="9" fill="#475569" text-anchor="middle">'+t('mjoWhKey1')+'</text>';
+  svg+='<text x="'+cx+'" y="277" font-size="9" fill="#475569" text-anchor="middle">'+t('mjoWhKey2')+'</text>';
+  }
   // plot current point: amplitude maps so amp=1 sits at the rIn ring, growing
   // outward toward R at amp~3. Weak MJO (<1) therefore sits inside the dashed
   // ring, which visually reads as "inactive".
@@ -3482,9 +3476,9 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
   var wkDelta = wkLatest.nino34 - wkPrev.nino34;
   var wkDeltaTxt, wkDeltaCol;
   if (wkStale){
-    wkDeltaTxt = '—'; wkDeltaCol = '#94a3b8';
+    wkDeltaTxt = '—'; wkDeltaCol = '#64748b';
   } else if (Math.abs(wkDelta) < 0.05){
-    wkDeltaTxt = tr('wkSame'); wkDeltaCol = '#475569';
+    wkDeltaTxt = tr('wkSame'); wkDeltaCol = 'var(--ink)';
   } else {
     wkDeltaTxt = (wkDelta>0 ? '▲ +' : '▼ −')
                + Math.abs(wkDelta).toFixed(1) + '°C';
@@ -3505,8 +3499,12 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
       +'" style="height:'+hpx+'px;background:'+col+'" title="'+h.date+': '
       +fmt(h.nino34)+'"></div></div>';
   }).join('') + '<div class="zeroline"></div>';
-  var wkAxis = wkHist.map(function(h,i){
-    return '<span>'+(i%3===0 ? '<b>'+h.date.slice(0,5)+'</b>' : '')+'</span>';
+  // All warm or all cool: the zero line moves to the edge, see .spark in the styles.
+  var wkSide = wkHist.every(function(h){ return h.nino34 >= 0; }) ? ' up-only'
+             : wkHist.every(function(h){ return h.nino34 <  0; }) ? ' dn-only' : '';
+  // One date per three bars, starting under its own bar.
+  var wkAxis = wkHist.filter(function(h,i){ return i%3===0; }).map(function(h){
+    return '<span>'+weekDate(h.date, true)+'</span>';
   }).join('');
 
   // ---- Direction of travel ------------------------------------------------
@@ -3566,81 +3564,84 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
     return '<div class="bar-cell"><div class="bar '+(up?'up':'dn')+'" style="height:'+hpx
       +'px;background:'+col+'" title="'+h.seas+' '+h.yr+': '+fmt(h.anom)+'"></div></div>';
   }).join('') + '<div class="zeroline"></div>';
-  var axisLabels = hist.map(function(h,i){
-    return '<span>'+(i%4===0?('<b>'+h.seas+'</b><i>\u2019'+h.yr.slice(2)+'</i>'):'')+'</span>';
+  var axisLabels = hist.filter(function(h,i){ return i%4===0; }).map(function(h){
+    return '<span>'+h.seas+'<br>\u2019'+h.yr.slice(2)+'</span>';
   }).join('');
 
   var html =
   (cachedAt
-    ? '<div class="offlinebar">'+tr('offlineCache')
-      +'<br><span>'+tr('cachedAt')+' '+fmtCacheTime(cachedAt)+'</span></div>'
+    ? '<div class="box box-warn"><b>'+tr('offlineCache')
+      +'</b><span class="box-sub">'+tr('cachedAt')+' '+fmtCacheTime(cachedAt)+'</span></div>'
     : '')
   +'<div class="card status-hero">'
-    +'<div class="phase-badge '+phaseClass+'">'+phaseCond+'</div>'
-    +'<div class="bignum '+vClass+'" style="color:'+(phase==='warm'?'var(--warm)':phase==='cool'?'var(--cool)':'var(--ink)')+'">'
-      +fmt(latest.anom)+'</div>'
-    +'<div class="anomunit">'+tr('anomUnit')+'</div>'
-    +(strength?'<div class="strength" style="color:'+(phase==='warm'?'var(--warm)':'var(--cool)')+'">'+strengthTxt+'</div>':'')
-    +'<div class="phase-desc">RONI · '+latest.seas+' '+latest.yr+' <span class="seas-plain">('+seasonPlain(latest.seas)+')</span></div>'
-    +(roniStale ? '<div class="stalebanner"><b>'+tr('staleWarn')+'</b><br>'+tr('roniStaleNote')
+    + cardTitle('curStatus')
+    +'<div class="cardhead">'
+      +'<span class="phase-badge '+phaseClass+'">'+phaseCond+'</span>'
+      +'<div class="bignum" style="color:'+(phase==='warm'?'var(--warm)':phase==='cool'?'var(--cool)':'var(--ink)')+'">'
+        +fmt(latest.anom)+'</div>'
+      +'<div>'+tr('anomUnit')+'</div>'
+      +(strength?'<div class="strength" style="color:'+(phase==='warm'?'var(--warm)':'var(--cool)')+'">'+strengthTxt+'</div>':'')
+      +'<div>RONI · '+latest.seas+' '+latest.yr+' ('+seasonPlain(latest.seas)+')</div>'
+    +'</div>'
+    +(roniStale ? '<div class="box box-warn"><b>'+tr('staleWarn')+'</b><br>'+tr('roniStaleNote')
         .replace('{s}', latest.seas+' '+latest.yr)+'</div>' : '')
-    +'<div class="herolag">'+tr('heroLag').replace('{s}', latest.seas+' '+latest.yr+' ('+seasonPlain(latest.seas)+')')+'</div>'
+    +'<div class="note">'+tr('heroLag').replace('{s}', latest.seas+' '+latest.yr+' ('+seasonPlain(latest.seas)+')')+'</div>'
     +(out && out.status
-        ? '<div class="heroadv">'+tr('heroAdvisory')+'<b>'+outlookStatusLabel(out.status)+'</b>'
-          +(out.issued?' <span class="outdate">('+outDate(out.issued)+')</span>':'')+'</div>'
+        ? row(tr('heroAdvisory').replace(/[:：]\s*$/,''), outlookStatusLabel(out.status), 'advisory', outDate(out.issued))
         : '')
-    +'<div class="verdict '+verdict.cls+'" id="verdictbox"><span class="verdict-i">'+verdict.icon+'</span>'
-      +'<span>'+verdict.text+(verdict.sub ? '<span class="verdict-sub">'+verdict.sub+'</span>' : '')+'</span></div>'
+    +'<div class="verdict '+verdict.cls+'" id="verdictbox">'
+      +'<div class="verdict-h"><span class="verdict-i">'+verdict.icon+'</span><span>'+verdict.text+'</span></div>'
+      +(verdict.sub ? '<div class="verdict-sub">'+verdict.sub+'</div>' : '')+'</div>'
   +'</div>'
 
   +'<div class="card">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('roniTitle')+'</div>'
+    +cardTitle('roniTitle')
     +'<div class="cardhint">'+tr('helpRoni')+'</div>'
-    +'<div class="row"><span class="k">'+tr('latestSeason')+'<br><span class="k-sub">'+seasonPlain(latest.seas)+'</span></span><span class="v '+vClass+'">'+latest.seas+' '+latest.yr+' · '+fmt(latest.anom)+'</span></div>'
-    +'<div class="row"><span class="k">'+tr('prevSeason')+'<br><span class="k-sub">'+seasonPlain(prev.seas)+'</span></span><span class="v">'+prev.seas+' '+prev.yr+' · '+fmt(prev.anom)+'</span></div>'
-    +'<div class="row"><span class="k">'+tr('trend3')+'</span><span class="v">'+tr(t3)+'</span></div>'
-    +(out ? '<div class="row"><span class="k">'+tr('outlookLbl')+'</span><span class="v">'+outlookStatusLabel(out.status)+'</span></div>'
-          +(out.synopsis ? '<div class="outsyn">'
+    + row(tr('latestSeason'), latest.seas+' '+latest.yr+' · '+fmt(latest.anom), vClass, seasonPlain(latest.seas))
+    + row(tr('prevSeason'), prev.seas+' '+prev.yr+' · '+fmt(prev.anom), '', seasonPlain(prev.seas))
+    + row(tr('trend3'), tr(t3))
+    +(out ? row(tr('outlookLbl'), outlookStatusLabel(out.status))
+          +(out.synopsis ? '<div class="box">'
               +outlookSynopsis(out).text
-              +(out.issued?' <span class="outdate">('+outDate(out.issued)+')</span>':'')
-              +(out.next?'<div class="outdate" style="margin-top:4px">'+tr('outlookNext').replace('{d}', outDate(out.next))+'</div>':'')
-              +(outlookSynopsis(out).mt ? '<div class="outdate" style="margin-top:4px">'+tr('outlookMT')+'</div>' : '')
+              +(out.issued?' ('+outDate(out.issued)+')':'')
+              +(out.next?'<span class="box-sub">'+tr('outlookNext').replace('{d}', outDate(out.next))+'</span>':'')
+              +(outlookSynopsis(out).mt ? '<span class="box-sub">'+tr('outlookMT')+'</span>' : '')
             +'</div>' : '')
         : '')
   +'</div>'
 
   +'<div class="card'+(wkStale?' stale':'')+'">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('weeklyTitle')+'</div>'
+    +cardTitle('weeklyTitle')
     +'<div class="cardhint">'+tr('helpWeekly')+'</div>'
     +(wkStale
-      ? '<div class="stalebanner"><b>'+tr('staleWarn')+'</b><br>'
+      ? '<div class="box box-warn"><b>'+tr('staleWarn')+'</b><br>'
         + tr('staleNote').replace('{n}', wkAgeWeeks)
-        + '<br><span class="staledbg">'+wkDebug+'</span></div>'
+        + '<span class="box-sub staledbg">'+wkDebug+'</span></div>'
       : '')
-    +'<div class="row"><span class="k">'+tr('nino34')+' · '+tr('week')+' ('+wkLatest.date+')</span><span class="v '+(phaseOf(wkLatest.nino34))+'">'+fmt1(wkLatest.nino34)+'°C</span></div>'
-    +'<div class="row"><span class="k">'+tr('wkChange')+'<br><span class="k-sub">'+tr('weekAgo')+' ('+wkPrev.date+') '+fmt1(wkPrev.nino34)+'°C</span></span>'
-      +'<span class="v" style="color:'+wkDeltaCol+'">'+wkDeltaTxt+'</span></div>'
-    +'<div class="wktrend">'+tr('wkTrendLbl')+'</div>'
-    +'<div class="spark spark-wk">'+wkBars+'</div>'
+    + row(tr('nino34')+' · '+tr('week'), fmt1(wkLatest.nino34)+'°C', phaseOf(wkLatest.nino34), weekDate(wkLatest.date))
+    + row(tr('wkChange'), '<span style="color:'+wkDeltaCol+'">'+wkDeltaTxt+'</span>', '',
+          tr('weekAgo')+' ('+weekDate(wkPrev.date)+') '+fmt1(wkPrev.nino34)+'°C')
+    +'<div class="charttitle">'+tr('wkTrendLbl')+'</div>'
+    +'<div class="spark spark-wk'+wkSide+'">'+wkBars+'</div>'
     +'<div class="axis-row">'+wkAxis+'</div>'
-    +'<div class="mapnote">'+tr('wkVsRoni')+'</div>'
-    +'<div class="mapnote">'+tr('wkRegionsMoved')+'</div>'
+    +'<div class="note">'+tr('wkVsRoni')+'</div>'
+    +'<div class="note">'+tr('wkRegionsMoved')+'</div>'
   +'</div>'
 
   // ---- Monitoring-region map. Same weekly row as the card above, so the
   // ---- boxes and the numbers can never disagree; both go blank when stale.
   +'<div class="card'+(wkStale?' stale':'')+'">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('mapCardTitle')+'</div>'
+    +cardTitle('mapCardTitle')
     +'<div class="cardhint">'+tr('mapCardHint')+'</div>'
     + NinoMap.markup('card')
     +'<div class="nregions">'+ regionCells(wkLatest, wkStale) +'</div>'
-    +'<div class="maplegend">'
+    +'<div class="legend">'
       +'<span><i style="background:rgb(226,167,163)"></i>'+tr('mapLegWarm')+'</span>'
       +'<span><i style="background:rgb(150,183,243)"></i>'+tr('mapLegCool')+'</span>'
       +'<span><i style="background:#fff;border:2px dashed #f59e0b"></i>'+tr('mapLeg34')+'</span>'
     +'</div>'
-    +'<div class="mapnote">'+ (wkStale ? tr('mapStaleNote') : tr('map34Note')) +'</div>'
-    +'<div class="mapnote" style="color:#0f766e">● '+tr('mapMY')+' — '+tr('mapMYsub')+'</div>'
+    +'<div class="note">'+ (wkStale ? tr('mapStaleNote') : tr('map34Note')) +'</div>'
+    +'<div class="note" style="color:#0f766e">● '+tr('mapMY')+' — '+tr('mapMYsub')+'</div>'
   +'</div>'
 
   + iodCard(iod)
@@ -3648,7 +3649,7 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
   + monsoonCard(mon)
 
   +'<div class="card">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('trendTitle')+'</div>'
+    +cardTitle('trendTitle')
     +'<div class="cardhint">'+tr('helpTrend')+'</div>'
     +'<div class="spark">'+bars+'</div>'
     +'<div class="axis-row">'+axisLabels+'</div>'
@@ -3660,19 +3661,19 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
   +'</div>'
 
   +'<div class="card farm" id="farmcard">'
-    +'<div class="cardtitle"><span class="dot"></span>'+tr('farmTitle')+'</div>'
-    +'<p><b>ENSO:</b> '+(ensoAdviceOk ? trIrr(farmKey, hold) : tr('ensoStaleNote'))
+    +cardTitle('farmTitle')
+    +'<div class="note"><b>ENSO:</b> '+(ensoAdviceOk ? trIrr(farmKey, hold) : tr('ensoStaleNote'))
       +(ensoAdviceOk && stNow && !hold && ((stNow.lean==='wet' && phase==='warm') || (stNow.lean==='dry' && phase==='cool'))
         ? ' <b>'+tr(stNow.lean==='wet' ? 'farmWarmButWetNow' : 'farmCoolButDryNow')+'</b>' : '')
-      +'</p>'
+      +'</div>'
     +(iodFarmLine(iod)
-        ? '<p style="margin-top:9px"><b>IOD:</b> '+iodFarmLine(iod, hold)+'</p>'
+        ? '<div class="note"><b>IOD:</b> '+iodFarmLine(iod, hold)+'</div>'
         : '')
     +(mjoFarmLine(mjo)
-        ? '<p style="margin-top:9px"><b>MJO:</b> '+mjoFarmLine(mjo, hold)+'</p>'
+        ? '<div class="note"><b>MJO:</b> '+mjoFarmLine(mjo, hold)+'</div>'
         : '')
-    +'<p style="margin-top:9px"><b>'+tr('monShort')+':</b> '+monsoonFarmLine(mon)+'</p>'
-    +'<p style="font-size:11px;color:#92400e;margin-top:10px">'+tr('disclaimer')+'</p>'
+    +'<div class="note"><b>'+tr('monShort')+':</b> '+monsoonFarmLine(mon)+'</div>'
+    +'<div class="note">'+tr('disclaimer')+'</div>'
   +'</div>'
 
   +'<button class="btn ghost" onclick="load()">'+tr('refresh')+'</button>'
@@ -3700,8 +3701,8 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
 
 function renderError(e){
   document.getElementById('app').innerHTML =
-    '<div class="err"><b>'+tr('errTitle')+'</b>'+tr('errBody')
-    +'<br><br><code style="font-size:11px;opacity:.7">'+String(e)+'</code></div>'
+    '<div class="box box-alert"><b>'+tr('errTitle')+'</b><br>'+tr('errBody')
+    +'<span class="box-sub staledbg">'+String(e)+'</span></div>'
     +'<button class="btn" onclick="load()">'+tr('retry')+'</button>';
 }
 
@@ -3728,7 +3729,7 @@ function buildShareText(){
   if (s.roniStale) L.push('ENSO: '+tr('ensoStaleShort'));
   else L.push('ENSO: '+phLbl+' (RONI '+s.roniLbl+' · '+fmt(s.roni)+')');
   if (!s.wkStale && typeof s.wk==='number')
-    L.push(tr('shareWeekly')+fmt1(s.wk)+' ('+(shotDate(weekTs(s.wkDate)) || s.wkDate)+')');
+    L.push(tr('shareWeekly')+fmt1(s.wk)+' ('+weekDate(s.wkDate)+')');
   // IOD (only when good + fresh, same rule as the card)
   if (s.iod && s.iod.ok && typeof s.iod.value==='number'){
     var ip = iodPhaseOf(s.iod.value);
@@ -4045,7 +4046,7 @@ function shotNino(s){
       g.fillStyle = '#0f172a'; g.font = '500 34px '+F;
       return shotPara(g, tr('shotNinoNote'), x, y, W, 50);
     },
-    foot: [ tr('shotObsWeek')+'：'+(shotDate(weekTs(wk.date)) || wk.date),
+    foot: [ tr('shotObsWeek')+'：'+weekDate(wk.date),
             tr('shotSrc')+'：NOAA CPC' ]
   });
 }
@@ -4142,9 +4143,9 @@ function shareImages(){
     jobs.push({ key:'3-mjo', make:function(){ return shotSvg(mjoWheel(s.mjo), SHOT_W - 2*SHOT_PAD - 24).then(function(d){ return shotMjo(s, d); }); } });
   else skipped.push('MJO');
 
-  var skipHtml = skipped.length ? '<div class="shot-skip">'+tr('shotSkipped').replace('{l}', skipped.join('、'))+'</div>' : '';
+  var skipHtml = skipped.length ? '<div class="box box-warn shot-skip">'+tr('shotSkipped').replace('{l}', skipped.join('、'))+'</div>' : '';
   if (!jobs.length){
-    shotSheet(skipHtml.replace('shot-skip','shot-msg')+'<div class="shot-msg">'+tr('shotNone')+'</div>'
+    shotSheet(skipHtml.replace('box box-warn shot-skip','shot-msg')+'<div class="shot-msg">'+tr('shotNone')+'</div>'
       +'<div class="share-actions"><button class="btn ghost" onclick="shareCancel()">'+tr('shareCancel')+'</button></div>');
     return;
   }
@@ -4182,7 +4183,7 @@ function shareImages(){
         +(canShare ? '<button class="btn imgbtn" onclick="shotShare()">'+tr('shotShare')+'</button>' : '')
       +'</div>');
   }).catch(function(e){
-    shotSheet('<div class="shot-skip">'+tr('shotFailed').replace('{e}', (e && e.message) || e)+'</div>'
+    shotSheet('<div class="box box-warn shot-skip">'+tr('shotFailed').replace('{e}', (e && e.message) || e)+'</div>'
       +'<div class="share-actions"><button class="btn ghost" onclick="shareCancel()">'+tr('shareCancel')+'</button></div>');
   });
 }
@@ -4247,7 +4248,7 @@ function helpContent(){
   if (s && s.iod && s.iod.ok && typeof s.iod.value === 'number') {
     var ip = iodPhaseOf(s.iod.value);
     var iodPhraseKey = ip==='pos' ? 'iodNowPos' : ip==='neg' ? 'iodNowNeg' : 'iodNowNeu';
-    iodNow = fmt(s.iod.value) + (s.iod.asOf ? ' ('+s.iod.asOf+') — ' : ' — ') + tr(iodPhraseKey);
+    iodNow = fmt(s.iod.value) + (s.iod.asOf ? ' ('+outDate(s.iod.asOf)+') — ' : ' — ') + tr(iodPhraseKey);
   }
   // Live MJO "right now" line.
   var mjoNow = '';
@@ -4277,17 +4278,17 @@ function helpContent(){
     +'<p>🌊 '+tr('helpWhat34')+'</p>'
     +'<div class="maptitle">🗺️ '+tr('mapTitle')+'</div>'
     +'<div class="mapwrap">'+ninoMap()+'</div>'
-    +'<p class="helpnote">'+tr('mapProj')+'</p>'
-    +'<p class="helpnote">'+tr('map34Note')+'</p>'
+    +'<p class="box">'+tr('mapProj')+'</p>'
+    +'<p class="box">'+tr('map34Note')+'</p>'
     +'<p>'+tr('helpWalker')+'</p>'
     +'<div class="maptitle">🔄 '+tr('walkerTitle')+'</div>'
     +'<div class="mapwrap">'+walkerDiagram()+'</div>'
-    +'<p class="helpnote">'+tr('walkerNormalNote')+'</p>'
-    +(nowTxt?'<p class="nowline" id="helpnow"><b>'+tr('helpNow')+'</b>'+nowTxt+'</p>':'')
-    +'<div class="outlook">'
-      +'<div class="outlook-h">🔭 '+tr('helpOutlookLabel')+'</div>'
+    +'<p class="box">'+tr('walkerNormalNote')+'</p>'
+    +(nowTxt?'<p class="box box-now nowline" id="helpnow"><b>'+tr('helpNow')+'</b>'+nowTxt+'</p>':'')
+    +'<div class="box box-warn">'
+      +'<b>🔭 '+tr('helpOutlookLabel')+'</b>'
       +'<p>'+tr('helpOutlookTxt')+'</p>'
-      +(s && s.out ? '<p><b>'+outlookStatusLabel(s.out.status)+'</b>'+(outlookStatusLabel(s.out.status)!==s.out.status ? ' ('+s.out.status+')' : '')+(s.out.synopsis?' — '+s.out.synopsis:'')+(s.out.issued?' <span class="outdate">('+s.out.issued+')</span>':'')+' <span style="color:#94a3b8;font-size:11px">'+tr('outlookNote')+'</span></p>' : '')
+      +(s && s.out ? '<p><b>'+outlookStatusLabel(s.out.status)+'</b>'+(outlookStatusLabel(s.out.status)!==s.out.status ? ' ('+s.out.status+')' : '')+(s.out.synopsis?' — '+s.out.synopsis:'')+(s.out.issued?' ('+outDate(s.out.issued)+')':'')+' '+tr('outlookNote')+'</p>' : '')
       +'<a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" target="_blank" rel="noopener">'+tr('helpOutlookCheck')+'</a>'
     +'</div>'
     // ---------- IOD section (parallel structure to ENSO above) ----------
@@ -4295,34 +4296,35 @@ function helpContent(){
     +'<p>'+tr('helpIod')+'</p>'
     +'<div class="maptitle">🗺️ '+tr('iodMapTitle')+'</div>'
     +'<div class="mapwrap">'+iodMap()+'</div>'
-    +(iodNow?'<p class="nowline"><b>'+tr('iodNowLabel')+'</b>'+iodNow+'</p>':'')
-    +'<div class="outlook">'
-      +'<div class="outlook-h">🔭 '+tr('iodOutlookLabel')+'</div>'
+    +(iodNow?'<p class="box box-now nowline"><b>'+tr('iodNowLabel')+'</b>'+iodNow+'</p>':'')
+    +'<div class="box box-warn">'
+      +'<b>🔭 '+tr('iodOutlookLabel')+'</b>'
       +'<p>'+tr('iodOutlookTxt')+'</p>'
       +'<a href="https://www.bom.gov.au/climate/iod/" target="_blank" rel="noopener">'+tr('iodOutlookCheck')+'</a>'
     +'</div>'
-    +'<p class="helpnote">'+tr('helpIodNote')+'</p>'
-    +'<p class="iodcredit">'+tr('iodCredit')+'</p>'
+    +'<p class="box">'+tr('helpIodNote')+'</p>'
+    +'<p class="box box-good">'+tr('iodCredit')+'</p>'
     // ---------- MJO section ----------
     +'<div class="helpdiv"></div>'
     +'<p>'+tr('helpMjo')+'</p>'
     +'<div class="maptitle">🌀 '+tr('mjoTitle')+'</div>'
-    +'<div class="mapwrap">'+mjoWheel(s?s.mjo:null)+'</div>'
-    +(mjoNow?'<p class="nowline"><b>'+tr('mjoNowLabel')+'</b>'+mjoNow+'</p>':'')
-    +'<div class="outlook">'
-      +'<div class="outlook-h">🔭 '+tr('mjoOutlookLabel')+'</div>'
+    +'<div class="mapwrap">'+mjoWheel(s?s.mjo:null, true)+'</div>'
+    + mjoWheelKey()
+    +(mjoNow?'<p class="box box-now nowline"><b>'+tr('mjoNowLabel')+'</b>'+mjoNow+'</p>':'')
+    +'<div class="box box-warn">'
+      +'<b>🔭 '+tr('mjoOutlookLabel')+'</b>'
       +'<p>'+tr('mjoOutlookTxt')+'</p>'
       +'<a href="https://psl.noaa.gov/mjo/" target="_blank" rel="noopener">'+tr('mjoOutlookCheck')+'</a>'
     +'</div>'
     // ---------- Monsoon section ----------
     +'<div class="helpdiv"></div>'
     +'<p>'+tr('helpMon')+'</p>'
-    +(s ? '<p class="nowline" id="helpmonnow"><b>'+tr('mjoNowLabel')+'</b>'
+    +(s ? '<p class="box box-now nowline" id="helpmonnow"><b>'+tr('mjoNowLabel')+'</b>'
         +(!s.mon ? monGapText(monGap() || 'old') : s.mon.status==='NE'?tr('monNE'):s.mon.status==='SW'?tr('monSW'):tr('monInter'))
         +(s.mon && s.mon.status==='NE' && typeof s.mon.msi==='number' ? ' · MSI '+s.mon.msi.toFixed(1)+' m/s'+(s.mon.surge?' — '+tr('monSurgeShort'):'') : '')
         +'</p>' : '')
-    +'<div class="outlook">'
-      +'<div class="outlook-h">🔭 '+tr('monOutlookLabel')+'</div>'
+    +'<div class="box box-warn">'
+      +'<b>🔭 '+tr('monOutlookLabel')+'</b>'
       +'<p>'+tr('monOutlookTxt')+'</p>'
       +'<a href="https://www.met.gov.my/en/" target="_blank" rel="noopener">'+tr('monOutlookCheck')+'</a>'
     +'</div>'
@@ -4331,7 +4333,7 @@ function helpContent(){
     +'<p>'+tr('helpItcz')+'</p>'
     +'<div class="maptitle">🌍 '+tr('itczDiagTitle')+'</div>'
     +'<div class="mapwrap">'+itczDiagram()+'</div>'
-    +'<p class="helpnote">'+tr('helpItczNote')+'</p>'
+    +'<p class="box">'+tr('helpItczNote')+'</p>'
     // ---------- sources ----------
     +'<div class="helpsrc">'+tr('srcTitle')+'<br>'
       +'NOAA CPC · RONI / Niño 3.4 SST<br>'
@@ -4347,7 +4349,7 @@ function helpContent(){
       +'<div class="qrtitle">📱 '+tr('qrTitle')+'</div>'
       +'<div class="qrframe">'+qrSvg()+'</div>'
       +'<a class="qrlink" href="https://stanleywoosweeleong.github.io/enso/" target="_blank" rel="noopener">stanleywoosweeleong.github.io/enso/</a>'
-      +'<div class="qrhint">'+tr('qrHint')+'</div>'
+      +'<div>'+tr('qrHint')+'</div>'
     +'</div>';
 }
 

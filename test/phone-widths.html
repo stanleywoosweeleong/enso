@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ENSO Monitor: phone width check</title>
+<!--
+  Shows the app at several phone widths side by side, in a real browser, and
+  lists any text that runs out of its card, box, button or screen.
+    ?lang=zh|en|ms   &w=320,352,390,430
+    &show=cards|guide|share|shot|map    which screen
+    &state=live|loading|gaps|offline|error|calm|cool    calm: no monsoon surge
+  "cool" flips the sign of the readings; it is a layout test, not data.
+  The app's own saved language and readings are not touched.
+-->
+<style>
+  body{margin:0;padding:12px;font:16px/1.4 system-ui,sans-serif;background:#475569;color:#fff}
+  #frames{display:flex;gap:16px;align-items:flex-start;margin-top:12px}
+  iframe{border:0;background:#fff;display:block}
+  pre{margin:0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<pre id="report">checking…</pre>
+<div id="frames"></div>
+<script>
+var Q = new URLSearchParams(location.search), get = function(k, d, ok){ var v = Q.get(k); return ok.indexOf(v) < 0 ? d : v; };
+var LANG = get('lang', 'zh', ['zh','en','ms']), SHOW = get('show', 'cards', ['cards','guide','share','shot','map']);
+var STATE = get('state', 'live', ['live','loading','gaps','offline','error','calm','cool']);
+var WIDTHS = (Q.get('w') || '320,352,390,430').split(',').map(Number).filter(function(n){ return n >= 200 && n <= 1200; });
+
+// Runs inside the app's frame before the app's own script.
+function stage(lang, state){
+  var real = window.fetch.bind(window), S = Storage.prototype, g = S.getItem;
+  S.getItem = function(k){ return k === 'enso-lang' ? lang : k === 'enso-onboarded' ? '1'
+    : k === 'enso-cache' && state !== 'offline' ? null : g.call(this, k); };
+  S.setItem = function(){};
+  if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return new Promise(function(){}); };
+  window.fetch = function(u, o){
+    u = String(u);
+    if (state === 'loading') return new Promise(function(){});
+    if (state === 'offline' || state === 'error') return Promise.reject(new TypeError('Failed to fetch'));
+    if (state === 'gaps' && /feed=(mjo|outlook|dmimon)|wind\.json|open-meteo|dmi\.json/.test(u)) return Promise.reject(new TypeError('Failed to fetch'));
+    if (state === 'calm' && /wind\.json/.test(u)) return real(u, o).then(function(r){ return r.json(); }).then(function(j){
+      j.points.forEach(function(p){ p.speed = p.speed.map(function(v){ return v / 4; }); }); return new Response(JSON.stringify(j)); });
+    if (state === 'cool' && /feed=(roni|weekly)/.test(u)) return real(u, o).then(function(r){ return r.text(); }).then(function(t){
+      return new Response(/feed=roni/.test(u) ? t.replace(/-?\d+\.\d+(?=\s*$)/gm, function(v){ return (-v).toFixed(2); })
+        : t.replace(/^(\s*\d{1,2}[A-Z]{3}\d{4})(.*)$/gm, function(m, d, r){ return d + '  ' + (r.match(/-?\d+\.\d/g) || []).map(function(v, i){ return i % 2 ? (-v).toFixed(1) : v; }).join('  '); })); });
+    return real(u, o);
+  };
+}
+var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+function check(win, width){
+  var d = win.document, bad = [], top = SHOW === 'cards' ? d.getElementById('app') : d.querySelector(SHOW === 'map' ? '#nmapfull' : '.help-overlay.show');
+  if (d.documentElement.scrollWidth > width) bad.push('page scrolls sideways: ' + d.documentElement.scrollWidth);
+  [d.querySelector('header'), top].forEach(function(root){
+    var w = d.createTreeWalker(root, 4), n, r = d.createRange();
+    while ((n = w.nextNode())){
+      if (!n.data.trim()) continue;
+      var box = n.parentElement.closest('.box,.btn,.mapbtn,.nreg,.wheel,.mapwrap,.card,.help-panel,.share-panel,.nmapfull,header').getBoundingClientRect();
+      r.selectNodeContents(n);
+      Array.prototype.forEach.call(r.getClientRects(), function(q){
+        if (q.width && (q.right > Math.min(box.right, width) + 1 || q.left < box.left - 1)) bad.push('"' + n.data.trim().slice(0, 30) + '" out by ' + Math.round(Math.max(q.right - box.right, box.left - q.left)));
+      });
+    }
+    // Labels in one chart row must not run into each other.
+    root.querySelectorAll('.axis-row').forEach(function(a){ var prev = -1;
+      Array.prototype.forEach.call(a.children, function(s){ r.selectNodeContents(s); var q = r.getBoundingClientRect();
+        if (q.left < prev + 2) bad.push('chart labels touch: ' + s.textContent); prev = q.right; }); });
+    // A button that something else covers cannot be tapped.
+    if (SHOW !== 'cards') root.querySelectorAll('button').forEach(function(b){ var q = b.getBoundingClientRect(), x = q.left + q.width/2, y = q.top + q.height/2;
+      var e = y > 0 && y < win.innerHeight ? d.elementFromPoint(x, y) : b; if (e !== b && !b.contains(e)) bad.push('button covered: ' + b.textContent.slice(0, 20)); });
+  });
+  return bad;
+}
+function one(html, width){
+  var f = document.createElement('iframe'); f.width = width; f.height = 844; f.title = width + ' px';
+  document.getElementById('frames').appendChild(f);
+  return new Promise(function(done){
+    f.onload = function(){
+      var win = f.contentWindow, d = win.document, tries = 0;
+      (function ready(){
+        var ok = STATE === 'loading' ? tries > 5 : d.querySelector('#app .btn');
+        if (!ok && tries++ < 300) return setTimeout(ready, 100);
+        wait(1500).then(function(){
+          if (SHOW === 'guide') win.openHelp();
+          if (SHOW === 'share') win.shareWA();
+          if (SHOW === 'shot') win.shareImages();
+          if (SHOW === 'map'){ win.NinoMap.openFull('card'); return wait(400).then(function(){ win.NinoMap.SST.show('sst'); return wait(6000); }); }
+          return wait(SHOW === 'shot' ? 4000 : 500);
+        }).then(function(){
+          var body = d.querySelector('.help-panel-body');
+          if (SHOW === 'cards') f.height = d.documentElement.scrollHeight;
+          return wait(300).then(function(){
+            var bad = check(win, width), v = d.querySelector('.nmapfull-ctl'), extra = SHOW === 'map'
+              ? ' (map ' + d.querySelector('.nmapfull-canvas').clientHeight + ' high, controls ' + v.clientHeight + ' of ' + v.scrollHeight + ')' : '';
+            if (SHOW === 'guide') f.height = body.scrollHeight + 120, body.parentNode.style.maxHeight = 'none';
+            done(width + ' px: ' + (bad.length ? bad.length + ' problem(s)\n   ' + bad.join('\n   ') : 'ok') + extra);
+          });
+        });
+      })();
+    };
+    f.srcdoc = html;
+  });
+}
+fetch('../index.html', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+  var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ');<\/script>');
+  return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
+}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE].join(', ') + '\n' + lines.join('\n'); });
+</script>
+</body>
+</html>
