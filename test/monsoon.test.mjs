@@ -34,6 +34,10 @@ const dmimon = (now, v) => iso(now - 40 * DAY).slice(0, 8) + `01, ${v}`;
 const wind = (now, speed) => { const time = [], n = 8 * 24, start = Date.parse(iso(now)) - 7 * DAY;
   for (let i = 0; i < n; i++) time.push(new Date(start + i * 36e5).toISOString().slice(0, 16));
   return Array.from({ length: 5 }, () => ({ hourly: { time, wind_speed_925hPa: time.map(() => speed), wind_direction_925hPa: time.map(() => 0) } })); };
+// The committed file, as tools/build-wind.mjs writes it, fetched `h` hours ago.
+const windFile = (now, speed, h = 1, winds = wind(now, speed)) => ({ source: 'x', fetchedAt: new Date(now - h * 36e5).toISOString(), time: winds[0].hourly.time,
+  points: [[15, 110], [15, 112.5], [15, 115], [15, 117.5], [3.8, 102.4]].map(([lat, lon], i) => ({ lat, lon,
+    speed: winds[i].hourly.wind_speed_925hPa, dir: winds[i].hourly.wind_direction_925hPa })) });
 const SURGE = 11.1, CALM = 5;
 const FAIL = () => { throw new TypeError('Failed to fetch'); };
 const NEVER = () => new Promise(() => {});
@@ -41,19 +45,19 @@ const reading = (daysAgo, surge, now = NOW) => ({ msi: surge ? -11.1 : -5, surge
   windDir: 0, windSpeed: 9, date: iso(now - daysAgo * DAY), asOf: iso(now - daysAgo * DAY) });
 
 // wind(n) answers the nth request: a wind object, 'http 429', a promise, or throw for no network.
-async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0, net = true, saved, ask = () => wind(now, CALM), ms = 60 } = {}){
-  const errors = [], live = { ask, net, asked: 0, now }, vc = new VirtualConsole();
+async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0, net = true, saved, file = () => 'http 404', ask = () => wind(now, CALM), ms = 60 } = {}){
+  const errors = [], live = { ask, file, net, asked: 0, now }, t0 = Date.now(), vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { if (!/Not implemented/.test(e.message)) errors.push(String(e.detail || e)); });
   const core = { roni: roni(now, enso), weekly: weekly(now, enso.toFixed(1)), mjo: mjo(now, phase), dmimon: dmimon(now, iod) };
   const dom = new JSDOM(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, url: 'https://example.test/enso/', beforeParse(w){
     w.localStorage.setItem('enso-lang', lang);
     if (saved !== undefined) w.localStorage.setItem('enso-cache', JSON.stringify({ ...core, iod: '', mon: saved, out: '', dmi: null, at: now - DAY }));
-    w.Date.now = () => live.now;
+    w.Date.now = () => live.now + Date.now() - t0;
     w.matchMedia ||= () => ({ matches: false, addEventListener(){} });
     Object.defineProperty(w.navigator, 'onLine', { get: () => live.net });
     w.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
     // Shorten the app's waits; 12000 is the other sources' limit and stays long.
-    const st = w.setTimeout; w.setTimeout = (f, d, ...a) => st(f, { 5000: 60, 20000: 80, 60000: 100, 30000: 250 }[d] ?? d, ...a);
+    const st = w.setTimeout; w.setTimeout = (f, d, ...a) => st(f, { 5000: 60, 20000: 80, 60000: 100, 30000: 250, 8000: 120 }[d] ?? d, ...a);
     w.fetch = async (u) => {
       if (!live.net) FAIL();
       const f = /feed=(\w+)&t=/.exec(u);
@@ -62,6 +66,8 @@ async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0,
         const b = await live.ask(++live.asked);
         return /^http/.test(b) ? { ok: false, status: 429 } : { ok: true, status: 200, json: async () => b };
       }
+      if (/data\/wind\.json/.test(u)){ const b = await live.file();
+        return /^http/.test(b) ? { ok: false, status: 404 } : { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(b)) }; }
       FAIL();
     };
     // Drawing is not under test; keep only the words that reach a picture.
@@ -205,4 +211,38 @@ t('with wind data present the page reads as before', async () => {
   assert.match(p.head(), /irrigation first/); assert.match(p.farm(), /Watch irrigation, fire risk/); assert.match(p.farm(), /mind irrigation and fire risk/);
   assert.match(p.farm(), /watch irrigation and fire risk/); assert.match(p.guide(), /fire risk, irrigation, and flowering/);
   assert.doesNotMatch(p.txt('#app') + p.txt('#helpoverlaybody'), /\[\[|\]\]/); p.done();
+});
+
+// ---- the site's own wind file, saved by the scheduled job
+for (const L of langs) t(`the site's own file is used first, without asking the service: ${L}`, async () => {
+  const p = await open({ lang: L, file: () => windFile(NOW, SURGE, 7), ask: FAIL });
+  assert.match(p.head(), NONEED[L]); assert.match(p.card(), /-11\.1/); assert.equal(p.live.asked, 0);
+  assert.ok(p.card().includes({ zh: '2026年12月27日', en: '27 Dec 2026', ms: '27 Dis 2026' }[L]));
+  await wait(400); assert.equal(p.live.asked, 0); assert.doesNotMatch(p.card(), FAILED[L]); p.done();
+});
+t('a missing, broken or mismatched file: the service is asked instead', async () => {
+  const other = windFile(NOW, CALM); other.points[2].lon = 116;
+  const short = windFile(NOW, CALM); short.points.pop();
+  for (const file of [() => 'http 404', FAIL, () => ({}), () => other, () => short, () => ({ ...windFile(NOW, CALM), fetchedAt: 'soon' })]){
+    const p = await open({ file, ask: () => wind(NOW, SURGE) });
+    assert.match(p.head(), NONEED.en); assert.equal(p.live.asked, 1); p.done();
+  }
+});
+t('a file older than a day is not taken as current', async () => {
+  let p = await open({ file: () => windFile(NOW, CALM, 23.9), ask: FAIL }); assert.equal(p.live.asked, 0); p.done();
+  p = await open({ file: () => windFile(NOW - 1.2 * DAY, CALM, 0), ask: () => wind(NOW, SURGE) });   // the service has newer
+  assert.equal(p.live.asked, 1); assert.match(p.head(), NONEED.en); p.done();
+  p = await open({ file: () => windFile(NOW - 1.2 * DAY, SURGE, 0), ask: FAIL });                    // it does not: use the file, dated
+  assert.match(p.head(), NONEED.en); assert.match(p.card(), /still loading\. Using the reading from 25 Dec 2026/);
+  await wait(900); assert.match(p.card(), /couldn’t load\. Using the reading from 25 Dec 2026/); p.done();
+  p = await open({ file: () => windFile(NOW - 6 * DAY, SURGE, 0), ask: FAIL }); assertHeld(p, 'en', LOADING); p.done();
+});
+t('a file that hangs does not stop the service being asked; a late file never undoes it', async () => {
+  let send; const p = await open({ file: () => new Promise((r) => { send = r; }), ask: () => wind(NOW, SURGE), ms: 220 });
+  assert.equal(p.live.asked, 1); assert.match(p.head(), NONEED.en);
+  send(windFile(NOW, CALM, 5)); await wait(40); assert.match(p.head(), NONEED.en); p.done();
+});
+t('a file older than the reading on the phone does not replace it', async () => {
+  const p = await open({ saved: { ...reading(0, true), at: NOW - 36e5 }, file: () => windFile(NOW, CALM, 6) });
+  assert.match(p.head(), NONEED.en); assert.equal(p.stored().surge, true); p.done();
 });

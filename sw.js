@@ -24,7 +24,7 @@
  * message) and shown in the footer, so a stale install is visible rather than
  * something you have to guess at.
  */
-const CACHE_VERSION = "enso-v1.30.6";
+const CACHE_VERSION = "enso-v1.30.7";
 const SHELL = [
   './',
   './index.html',
@@ -112,7 +112,7 @@ self.addEventListener('fetch', function(event){
     return;
   }
 
-  // Changing data files (dmi.json, iod.json, the SST index files): network-first
+  // Changing data files (dmi.json, wind.json, iod.json, the SST index files): network-first
   // so Refresh really gets today's copy; cache is only the offline fallback.
   // Dated SST frames (sst-YYYY-MM-DD.json) never change, so they stay cache-first.
   var isData = url.indexOf('/data/') !== -1;

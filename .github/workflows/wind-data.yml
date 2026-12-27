@@ -1,0 +1,58 @@
+name: Wind data
+
+# The monsoon winds, every six hours. The service's own forecast models update a
+# few times a day and the surge index is a daily mean, so asking more often would
+# not change the reading. GitHub can start these runs hours late; the app treats
+# the file as current for 24 hours, which allows for that.
+#   00:25 UTC = 08:25 Malaysia, just after the index's new day begins
+#   06:25     = 14:25
+#   12:25     = 20:25
+#   18:25     = 02:25, ahead of the 04:10 feed check and the 05:15 broadcast
+#
+# Its own job on purpose: a wind failure must never stop the ocean map or the IOD
+# in build-data.yml from being saved. It has its own concurrency group for the
+# same reason, because a shared one lets a waiting run cancel another.
+on:
+  schedule:
+    - cron: '25 0,6,12,18 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/build-wind.mjs'
+      - '.github/workflows/wind-data.yml'
+
+permissions:
+  contents: write          # the job commits the file it fetched
+
+concurrency:
+  group: wind-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # On failure nothing is written, so the last good file stays as it is.
+      - name: Fetch the 925 hPa winds
+        run: node tools/build-wind.mjs
+
+      - name: Commit the file
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/wind.json
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git commit -m "data: $(date -u +'%Y-%m-%d %H:%M') monsoon winds"
+          # build-data or a code push may land at the same moment.
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

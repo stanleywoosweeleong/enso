@@ -1823,9 +1823,10 @@ var T = {
   monStatusLbl:{zh:'当前季风', en:'Current monsoon', ms:'Monsun semasa'},
   monMsiLbl:  {zh:'季风涌指数 (MSI)', en:'Surge index (MSI)', ms:'Indeks luruan (MSI)'},
   monSrc:     {zh:'数据来源', en:'Source', ms:'Sumber'},
-  monOfficial:{zh:'本数值为即时估算；正式暴雨／水患预警以 MetMalaysia 官方为准。',
-               en:'This is a live estimate; for official heavy-rain / flood warnings, follow MetMalaysia.',
-               ms:'Ini anggaran masa nyata; untuk amaran rasmi hujan lebat / banjir, ikut MetMalaysia.'},
+  monDateLbl: {zh:'读数日期', en:'Reading date', ms:'Tarikh bacaan'},
+  monOfficial:{zh:'本数值为估算；正式暴雨／水患预警以 MetMalaysia 官方为准。',
+               en:'This is an estimate; for official heavy-rain / flood warnings, follow MetMalaysia.',
+               ms:'Ini hanya anggaran; untuk amaran rasmi hujan lebat / banjir, ikut MetMalaysia.'},
   monSurgeOn: {zh:'⚠️ 季风涌活跃（MSI {v}，已连续 ≥3 天 < −8 m/s）。未来 1–3 天可能持续强降雨，注意排水、防洪、暂缓园区作业。',
                en:'⚠️ Monsoon surge active (MSI {v}, ≥3 days below −8 m/s). Expect continued heavy rain over 1–3 days — watch drainage, flooding, and hold off fieldwork.',
                ms:'⚠️ Luruan monsun aktif (MSI {v}, ≥3 hari di bawah −8 m/s). Jangkakan hujan lebat berterusan selama 1–3 hari — jaga saliran, banjir, dan tangguhkan kerja ladang.'},
@@ -1878,9 +1879,9 @@ var T = {
                en:'Inter-monsoon — changeable weather with afternoon thunderstorms; plan fieldwork flexibly around short-range forecasts.',
                ms:'Peralihan monsun — cuaca berubah-ubah dengan ribut petir petang; rancang kerja ladang secara fleksibel mengikut ramalan cuaca jangka pendek.'},
   // help guide
-  helpMon:    {zh:'🌧️ 季风状态 + 季风涌：马来西亚一年有两个季风。东北季风（约 11–3月）是主雨季，东海岸（吉兰丹、登嘉楼、彭亨）与砂拉越、沙巴常有大雨与水患；西南季风（约 5月底–9月）对半岛相对偏干。两者之间是过渡期。最危险的是东北季风期间的「季风涌」：来自西伯利亚的冷空气化作强北风冲过南海，带来连续 1–3 天的暴雨。我们用 MetMalaysia 采用的季风涌指数 (MSI)：925 hPa 经向风在 110–117.5°E、15°N 的平均；当连续 3 天 < −8 m/s 即判定为季风涌。数据来自 Open-Meteo 的 925 hPa 风场（即时计算）。注意：这是趋势监测，正式预警请以 MetMalaysia 官方为准。',
-               en:'🌧️ Monsoon status + surge: Malaysia has two monsoons. The Northeast monsoon (~Nov–Mar) is the main rainy season, bringing heavy rain and floods to the east coast (Kelantan, Terengganu, Pahang) and Sarawak/Sabah; the Southwest monsoon (~late May–Sep) is relatively drier for the Peninsula, with an inter-monsoon transition between. The biggest hazard is the NE-monsoon "surge": cold air from Siberia becomes a strong northerly wind racing across the South China Sea, bringing 1–3 days of downpour. We use MetMalaysia\u2019s Meridional Surge Index (MSI): the average 925-hPa meridional wind over 110–117.5°E along 15°N; a surge is flagged when it stays below −8 m/s for 3 consecutive days. Data is computed live from Open-Meteo 925-hPa winds. Note: this is trend monitoring — for official warnings, always follow MetMalaysia.',
-               ms:'🌧️ Status monsun + luruan: Malaysia mempunyai dua monsun. Monsun Timur Laut (~Nov–Mac) ialah musim hujan utama, membawa hujan lebat dan banjir ke pantai timur (Kelantan, Terengganu, Pahang) serta Sarawak/Sabah; Monsun Barat Daya (~akhir Mei–Sep) agak kering bagi Semenanjung, dengan tempoh peralihan di antaranya. Bahaya terbesar ialah "luruan" monsun Timur Laut: udara sejuk dari Siberia menjadi angin utara kuat yang merentasi Laut China Selatan, membawa hujan lebat 1–3 hari. Kami menggunakan Indeks Luruan Meridional (MSI) MetMalaysia: purata angin meridional 925 hPa di 110–117.5°T sepanjang 15°U; luruan ditandakan apabila ia kekal di bawah −8 m/s selama 3 hari berturut-turut. Data dikira secara langsung daripada angin 925 hPa Open-Meteo. Nota: ini pemantauan trend — untuk amaran rasmi, sentiasa ikut MetMalaysia.'},
+  helpMon:    {zh:'🌧️ 季风状态 + 季风涌：马来西亚一年有两个季风。东北季风（约 11–3月）是主雨季，东海岸（吉兰丹、登嘉楼、彭亨）与砂拉越、沙巴常有大雨与水患；西南季风（约 5月底–9月）对半岛相对偏干。两者之间是过渡期。最危险的是东北季风期间的「季风涌」：来自西伯利亚的冷空气化作强北风冲过南海，带来连续 1–3 天的暴雨。我们用 MetMalaysia 采用的季风涌指数 (MSI)：925 hPa 经向风在 110–117.5°E、15°N 的平均；当连续 3 天 < −8 m/s 即判定为季风涌。数据来自 Open-Meteo 的 925 hPa 风场，约每 6 小时更新。注意：这是趋势监测，正式预警请以 MetMalaysia 官方为准。',
+               en:'🌧️ Monsoon status + surge: Malaysia has two monsoons. The Northeast monsoon (~Nov–Mar) is the main rainy season, bringing heavy rain and floods to the east coast (Kelantan, Terengganu, Pahang) and Sarawak/Sabah; the Southwest monsoon (~late May–Sep) is relatively drier for the Peninsula, with an inter-monsoon transition between. The biggest hazard is the NE-monsoon "surge": cold air from Siberia becomes a strong northerly wind racing across the South China Sea, bringing 1–3 days of downpour. We use MetMalaysia\u2019s Meridional Surge Index (MSI): the average 925-hPa meridional wind over 110–117.5°E along 15°N; a surge is flagged when it stays below −8 m/s for 3 consecutive days. Data comes from Open-Meteo 925-hPa winds, updated about every 6 hours. Note: this is trend monitoring — for official warnings, always follow MetMalaysia.',
+               ms:'🌧️ Status monsun + luruan: Malaysia mempunyai dua monsun. Monsun Timur Laut (~Nov–Mac) ialah musim hujan utama, membawa hujan lebat dan banjir ke pantai timur (Kelantan, Terengganu, Pahang) serta Sarawak/Sabah; Monsun Barat Daya (~akhir Mei–Sep) agak kering bagi Semenanjung, dengan tempoh peralihan di antaranya. Bahaya terbesar ialah "luruan" monsun Timur Laut: udara sejuk dari Siberia menjadi angin utara kuat yang merentasi Laut China Selatan, membawa hujan lebat 1–3 hari. Kami menggunakan Indeks Luruan Meridional (MSI) MetMalaysia: purata angin meridional 925 hPa di 110–117.5°T sepanjang 15°U; luruan ditandakan apabila ia kekal di bawah −8 m/s selama 3 hari berturut-turut. Data daripada angin 925 hPa Open-Meteo, dikemas kini kira-kira setiap 6 jam. Nota: ini pemantauan trend — untuk amaran rasmi, sentiasa ikut MetMalaysia.'},
   monOutlookLabel:{zh:'MetMalaysia 官方预警', en:'MetMalaysia official warnings', ms:'Amaran rasmi MetMalaysia'},
   monOutlookTxt:{zh:'马来西亚气象局 (MetMalaysia) 发布官方的季风涌预警与暴雨警报（黄／橙／红三级）。本软件的季风涌为即时估算，正式预警以官方为准。',
                  en:'The Malaysian Meteorological Department (MetMalaysia) issues official surge alerts and heavy-rain warnings (Yellow/Orange/Red). This app\u2019s surge reading is a live estimate; always defer to MetMalaysia for official warnings.',
@@ -2758,6 +2759,7 @@ function monsoonCard(mon){
   if (surgeSeason){
     html += '<div class="row"><span class="k">'+tr('monMsiLbl')+'</span><span class="v '+(surgeActive?'cool':'')+'">'+msiTxt+'</span></div>';
   }
+  if (!gap) html += '<div class="row"><span class="k">'+tr('monDateLbl')+'</span><span class="v">'+shotDate(monTs(mon))+'</span></div>';
   html += '<div class="row"><span class="k">'+tr('monSrc')+'</span><span class="v iodsrc">Open-Meteo · 925 hPa</span></div>'
     +'<div class="monofficial">'+tr('monOfficial')+'</div>'
   +'</div>';
@@ -3020,7 +3022,10 @@ function getFeed(name){
 }
 
 // ===================== MONSOON (status + surge index) =====================
-// Computed from Open-Meteo 925-hPa winds, called directly from the app.
+// Computed from Open-Meteo 925-hPa winds. tools/build-wind.mjs saves those winds
+// to data/wind.json every six hours and the app reads that file first; it asks
+// Open-Meteo itself only when the file is missing or too old. The file holds the
+// winds, not the index, so computeMonsoon() below is the only calculation.
 //
 // MSI (Meridional Surge Index, MetMalaysia / Chang 2005): the average 925-hPa
 // meridional (north-south) wind over 110-117.5E along 15N. A surge episode is
@@ -3037,11 +3042,30 @@ var SURGE_DAYS = 3;      // consecutive days
 function vWind(speed, dirDeg){ return -speed * Math.cos(dirDeg*Math.PI/180); }
 function uWind(speed, dirDeg){ return -speed * Math.sin(dirDeg*Math.PI/180); }
 
+var WIND_FILE_MAX_H = 24;     // older than this (three missed runs) -> ask Open-Meteo directly
+var WIND_FILE_WAIT_MS = 8000;
+// The committed file, put back into Open-Meteo's own shape.
+function fetchWindFile(){
+  return fetch('./data/wind.json', {cache:'no-cache'})
+    .then(function(r){ if(!r.ok) throw new Error('wind file '+r.status); return r.json(); })
+    .then(function(o){
+      var at = Date.parse(o.fetchedAt), want = windPoints();
+      if (!(at > 0) || !o.points || o.points.length !== want.length) throw new Error('wind file: bad shape');
+      var arr = o.points.map(function(p, i){
+        if (p.lat !== want[i][0] || p.lon !== want[i][1]) throw new Error('wind file: other points');
+        return { hourly: { time:o.time, wind_speed_925hPa:p.speed, wind_direction_925hPa:p.dir } };
+      });
+      return computeMonsoon(arr, at);
+    });
+}
+function windPoints(){
+  return MSI_LON.map(function(lon){ return [MSI_LAT, lon]; }).concat([[3.8, 102.4]]);  // +Triang-ish
+}
 function fetchMonsoon(){
   // Pressure-level winds are HOURLY only on Open-Meteo (no daily aggregates),
   // so we request hourly 925-hPa wind and average to daily MSI ourselves.
-  var lats = MSI_LON.map(function(){ return MSI_LAT; }).concat([3.8]);  // +Triang-ish
-  var lons = MSI_LON.concat([102.4]);
+  var lats = windPoints().map(function(p){ return p[0]; }), at = Date.now();
+  var lons = windPoints().map(function(p){ return p[1]; });
   var base = 'https://api.open-meteo.com/v1/forecast'
     + '?latitude=' + lats.join(',')
     + '&longitude=' + lons.join(',')
@@ -3049,70 +3073,71 @@ function fetchMonsoon(){
     + '&wind_speed_unit=ms&timezone=UTC&past_days=7&forecast_days=1';
   return fetch(base, {cache:'no-store'})
     .then(function(r){ if(!r.ok) throw new Error('open-meteo '+r.status); return r.json(); })
-    .then(function(j){
-      var arr = Array.isArray(j) ? j : [j];
-      if (arr.length < MSI_LON.length+1) throw new Error('monsoon: missing points');
-      var times = arr[0].hourly.time;          // hourly ISO timestamps
-      // Group hourly indices by calendar day (UTC date string).
-      var dayKeys = [];                         // ordered unique dates
-      var dayIdx = {};                          // date -> [hourly indices]
-      for (var h=0; h<times.length; h++){
-        var dkey = times[h].slice(0,10);
-        if (!dayIdx[dkey]){ dayIdx[dkey]=[]; dayKeys.push(dkey); }
-        dayIdx[dkey].push(h);
+    .then(function(j){ return computeMonsoon(Array.isArray(j) ? j : [j], at); });
+}
+// The index itself, from hourly winds at windPoints(). `at` = when they were fetched.
+function computeMonsoon(arr, at){
+  if (arr.length < MSI_LON.length+1) throw new Error('monsoon: missing points');
+  var times = arr[0].hourly.time;          // hourly ISO timestamps
+  // Group hourly indices by calendar day (UTC date string).
+  var dayKeys = [];                         // ordered unique dates
+  var dayIdx = {};                          // date -> [hourly indices]
+  for (var h=0; h<times.length; h++){
+    var dkey = times[h].slice(0,10);
+    if (!dayIdx[dkey]){ dayIdx[dkey]=[]; dayKeys.push(dkey); }
+    dayIdx[dkey].push(h);
+  }
+  // Daily MSI = mean over box points of the daily-mean V-wind.
+  var msiByDay = dayKeys.map(function(dk){
+    var idxs = dayIdx[dk], sum=0, cnt=0;
+    for (var k=0; k<MSI_LON.length; k++){
+      var sp = arr[k].hourly.wind_speed_925hPa;
+      var di = arr[k].hourly.wind_direction_925hPa;
+      // daily-mean V for this point
+      var vsum=0, vcnt=0;
+      for (var t=0;t<idxs.length;t++){
+        var ii=idxs[t];
+        if (sp[ii]==null || di[ii]==null) continue;
+        vsum += vWind(sp[ii], di[ii]); vcnt++;
       }
-      // Daily MSI = mean over box points of the daily-mean V-wind.
-      var msiByDay = dayKeys.map(function(dk){
-        var idxs = dayIdx[dk], sum=0, cnt=0;
-        for (var k=0; k<MSI_LON.length; k++){
-          var sp = arr[k].hourly.wind_speed_925hPa;
-          var di = arr[k].hourly.wind_direction_925hPa;
-          // daily-mean V for this point
-          var vsum=0, vcnt=0;
-          for (var t=0;t<idxs.length;t++){
-            var ii=idxs[t];
-            if (sp[ii]==null || di[ii]==null) continue;
-            vsum += vWind(sp[ii], di[ii]); vcnt++;
-          }
-          if (vcnt){ sum += vsum/vcnt; cnt++; }
-        }
-        return cnt ? sum/cnt : null;
-      });
-      // surge = MSI < threshold for >= SURGE_DAYS consecutive days (latest run)
-      // Only the run that ENDS on the latest valid day counts. The old loop
-      // latched surgeNow=true forever once any 3-day run occurred in the window.
-      var lastValid = -1;
-      for (var i=msiByDay.length-1;i>=0;i--){ if (msiByDay[i]!=null){ lastValid=i; break; } }
-      if (lastValid < 0) throw new Error('monsoon: no valid MSI day');
-      var latestMSI = msiByDay[lastValid], run = 0;
-      for (var j=lastValid;j>=0;j--){
-        if (msiByDay[j]!=null && msiByDay[j] < SURGE_THRESH) run++; else break;
-      }
-      var surgeNow = run >= SURGE_DAYS;
-      // status wind: daily-mean direction over the Malaysia point, latest day
-      var mp = arr[MSI_LON.length].hourly;
-      var lastDay = dayKeys[dayKeys.length-1];
-      var lidx = dayIdx[lastDay];
-      var usum=0, vsum=0, scnt=0, spdSum=0;
-      for (var q=0;q<lidx.length;q++){
-        var jj=lidx[q];
-        var s=mp.wind_speed_925hPa[jj], d=mp.wind_direction_925hPa[jj];
-        if (s==null||d==null) continue;
-        usum += uWind(s,d); vsum += vWind(s,d); spdSum += s; scnt++;
-      }
-      var mDir=null, mSpeed=null;
-      if (scnt){
-        // mean direction from mean U/V (vector mean), met "from" convention
-        mDir = (Math.atan2(-usum/scnt, -vsum/scnt) * 180/Math.PI + 360) % 360;
-        mSpeed = spdSum/scnt;
-      }
-      var status = monsoonStatus(new Date(), mDir);
-      return {
-        msi: latestMSI, surge: surgeNow, surgeRun: run,
-        status: status, windDir: mDir, windSpeed: mSpeed,
-        date: dayKeys[lastValid], asOf: dayKeys[lastValid]   // the day the MSI is really from
-      };
-    });
+      if (vcnt){ sum += vsum/vcnt; cnt++; }
+    }
+    return cnt ? sum/cnt : null;
+  });
+  // surge = MSI < threshold for >= SURGE_DAYS consecutive days (latest run)
+  // Only the run that ENDS on the latest valid day counts. The old loop
+  // latched surgeNow=true forever once any 3-day run occurred in the window.
+  var lastValid = -1;
+  for (var i=msiByDay.length-1;i>=0;i--){ if (msiByDay[i]!=null){ lastValid=i; break; } }
+  if (lastValid < 0) throw new Error('monsoon: no valid MSI day');
+  var latestMSI = msiByDay[lastValid], run = 0;
+  for (var j=lastValid;j>=0;j--){
+    if (msiByDay[j]!=null && msiByDay[j] < SURGE_THRESH) run++; else break;
+  }
+  var surgeNow = run >= SURGE_DAYS;
+  // status wind: daily-mean direction over the Malaysia point, latest day
+  var mp = arr[MSI_LON.length].hourly;
+  var lastDay = dayKeys[dayKeys.length-1];
+  var lidx = dayIdx[lastDay];
+  var usum=0, vsum=0, scnt=0, spdSum=0;
+  for (var q=0;q<lidx.length;q++){
+    var jj=lidx[q];
+    var s=mp.wind_speed_925hPa[jj], d=mp.wind_direction_925hPa[jj];
+    if (s==null||d==null) continue;
+    usum += uWind(s,d); vsum += vWind(s,d); spdSum += s; scnt++;
+  }
+  var mDir=null, mSpeed=null;
+  if (scnt){
+    // mean direction from mean U/V (vector mean), met "from" convention
+    mDir = (Math.atan2(-usum/scnt, -vsum/scnt) * 180/Math.PI + 360) % 360;
+    mSpeed = spdSum/scnt;
+  }
+  var status = monsoonStatus(new Date(), mDir);
+  return {
+    msi: latestMSI, surge: surgeNow, surgeRun: run,
+    status: status, windDir: mDir, windSpeed: mSpeed,
+    at: at, date: dayKeys[lastValid], asOf: dayKeys[lastValid]   // the day the MSI is really from
+  };
 }
 // Determine monsoon phase from the calendar. NOTE: purely calendar-based —
 // NE ~Nov-Mar, SW ~Jun-Sep, inter-monsoon between (Apr-May, Oct). The 925-hPa
@@ -3129,9 +3154,10 @@ function monsoonStatus(now, dir){
 // ---- Loading the wind data on its own -----------------------------------
 // The wind service can be slow or refuse a request, so nothing waits for it:
 // the page is drawn without it, and monRedraw() fills the monsoon parts in when
-// it lands. The last good reading is kept, with its own date, and is used only
+// it lands. The site's own file is tried first (see fetchWindFile), then the
+// service. The last good reading is kept, with its own date, and is used only
 // while it is inside MAX_AGE_DAYS.monsoon.
-var MON = { data:null, state:'loading', tries:0, seq:0, dataSeq:0, active:false, timer:0, last:0 };
+var MON = { data:null, state:'loading', tries:0, seq:0, active:false, timer:0, last:0 };
 var MON_TRY_MS = 30000;                    // move on to the next try after this long
 var MON_RETRY  = [5000, 20000, 60000];     // pauses between tries, then stop
 
@@ -3167,9 +3193,17 @@ function monLoad(force){
 function monTry(){
   var id = ++MON.seq;
   MON.active = true; MON.tries++; MON.last = Date.now(); MON.state = 'loading';
-  var p = fetchMonsoon();
-  p.then(function(mon){ monTake(mon, id); }, function(){});   // a late answer still counts
-  withTimeout(p, MON_TRY_MS).catch(function(){
+  var file = fetchWindFile();
+  file.then(monTake, function(){});
+  withTimeout(file, WIND_FILE_WAIT_MS).then(function(mon){
+    if (monCurrent(mon)) return mon;
+    throw new Error('wind file too old');
+  }).catch(function(){                     // no file, or too old: ask the service itself
+    if (id !== MON.seq || !MON.active) return MON.data;   // answered or replaced meanwhile
+    var p = fetchMonsoon();
+    p.then(monTake, function(){});                        // a late answer still counts
+    return withTimeout(p, MON_TRY_MS);
+  }).catch(function(){
     if (id !== MON.seq || !MON.active) return;                 // replaced, or answered since
     MON.active = false;
     if (navigator.onLine !== false && MON.tries <= MON_RETRY.length)
@@ -3178,13 +3212,17 @@ function monTry(){
     monRedraw();
   });
 }
-function monTake(mon, id){
-  // An older reading, or an earlier request answering late, never replaces a newer one.
-  if (!MON.data || monTs(mon) > monTs(MON.data) || (monTs(mon) === monTs(MON.data) && id > MON.dataSeq)){
-    MON.data = mon; MON.dataSeq = id;
+// Fetched recently enough to count as the latest, wherever it came from.
+function monCurrent(mon){ return Date.now() - mon.at <= WIND_FILE_MAX_H*3600000; }
+function monTake(mon){
+  // Newest day wins, then newest fetch: a late or older answer never replaces a newer one.
+  var had = MON.data, d = had ? monTs(mon) - monTs(had) : 1;
+  if (d > 0 || (d === 0 && mon.at >= (had.at || 0))){
+    MON.data = mon;
     try { var o = JSON.parse(localStorage.getItem('enso-cache') || 'null');
           if (o){ o.mon = mon; localStorage.setItem('enso-cache', JSON.stringify(o)); } } catch(e){}
   }
+  if (!monCurrent(mon)){ monRedraw(); return; }   // an old file: use it, but keep asking
   clearTimeout(MON.timer);
   MON.active = false; MON.state = 'ok';
   monRedraw();
