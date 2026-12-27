@@ -10,6 +10,7 @@
   lists any text that runs out of its card, box, button or screen.
     ?lang=zh|en|ms   &w=320,352,390,430
     &size=m|l|xl     the Aa button's three sizes
+    &h=844 &safe=0   screen height, and the strip kept free at an iPhone's bottom
     &show=cards|guide|sharemenu|share|shot|map    which screen
     &state=live|loading|gaps|offline|error|calm|cool state=live|loading|gaps|offline|error|calm|cool|words|two|backup    calm: no monsoon surge
   "cool" flips the sign of the readings; it is a layout test, not data.
@@ -28,6 +29,7 @@
 <script>
 var Q = new URLSearchParams(location.search), get = function(k, d, ok){ var v = Q.get(k); return ok.indexOf(v) < 0 ? d : v; };
 var LANG = get('lang', 'zh', ['zh','en','ms']), SHOW = get('show', 'cards', ['cards','guide','sharemenu','share','shot','map']);
+var HEIGHT = +Q.get('h') || 844, SAFE = +Q.get('safe') || 0, SRC = Q.get('src') === 'draft' ? 'draft.html' : '../index.html';   // safe: the strip at an iPhone's bottom edge
 var SIZE = get('size', 'm', ['m','l','xl']);
 var STATE = get('state', 'live', ['live','loading','gaps','offline','error','calm','cool','words','two','backup']);
 var WIDTHS = (Q.get('w') || '320,352,390,430').split(',').map(Number).filter(function(n){ return n >= 200 && n <= 1200; });
@@ -65,7 +67,11 @@ function check(win, width){
   var d = win.document, bad = [], top = SHOW === 'cards' ? d.getElementById('app') : d.querySelector(SHOW === 'map' ? '#nmapfull' : '.help-overlay.show');
   d.querySelectorAll('header button').forEach(function(b){ var q = b.getBoundingClientRect(); if (q.right > width - 11) bad.push('header button at the edge: ' + b.id); });
   if (/^share/.test(SHOW)){   // the share box: whole message, nothing broken over two lines, WhatsApp in sight
-    var tx = d.getElementById('sharetxt'), px = d.querySelector('.sharebox'), one1 = function(q){ var n = r0(d, d.querySelector(q)).length; if (n > 1) bad.push(q + ' takes ' + n + ' lines'); }, wa = d.getElementById('shareWa').getBoundingClientRect(), lk = d.querySelector('.wb-link').getBoundingClientRect();
+    var lines, tx = d.getElementById('sharetxt'), px = d.querySelector('.share-body'), foot = d.querySelector('.share-btns').getBoundingClientRect(), one1 = function(q){ var n = r0(d, d.querySelector(q)).length; if (n > 1) bad.push(q + ' takes ' + n + ' lines'); }, wa = d.getElementById('shareWa').getBoundingClientRect(), lk = d.querySelector('.wb-link').getBoundingClientRect();
+    if (Math.abs(foot.bottom - win.innerHeight) > .5) bad.push('a gap under the buttons'); if (px.getBoundingClientRect().bottom > foot.top + .5) bad.push('the message runs under the buttons');
+    ['#sharePic', '#shareCopy', '#shareMore'].map(function(q){ return d.querySelector(q); }).filter(function(b){ return !b.hidden; }).forEach(function(b, i, a){ if (Math.abs(b.getBoundingClientRect().top - a[0].getBoundingClientRect().top) > 1) bad.push('the small buttons are on two rows'); });
+    if (/件/.test(d.getElementById('t-sbHint').textContent) && r0(d, d.getElementById('t-sbHint')).length > 3) bad.push('the QR caption breaks inside a word');
+    lines = Math.floor((foot.top - tx.getBoundingClientRect().top - 11) / (parseFloat(win.getComputedStyle(tx).fontSize) * 1.5)); if (SHOW === 'sharemenu') head.push(lines + ' lines of the message in sight');
     if (tx.scrollHeight > tx.clientHeight + 1) bad.push('the message is cut'); if (px.scrollWidth > px.clientWidth) bad.push('the share box scrolls sideways');
     ['.wb-link', '#t-sbWa', '#t-sbPic', '#t-sbCopy', '#t-sbNative', '#sharedlg h2'].forEach(one1);
     if (wa.bottom > win.innerHeight || SHOW === 'sharemenu' && lk.bottom > d.querySelector('.share-btns').getBoundingClientRect().top) bad.push('WhatsApp or Woo Brothers is out of sight'); }
@@ -130,7 +136,7 @@ function check(win, width){
 }
 var head = [], r0 = function(d, el){ var r = d.createRange(); r.selectNodeContents(el); return Array.prototype.slice.call(r.getClientRects()); };
 function one(html, width){
-  var f = document.createElement('iframe'); f.width = width; f.height = 844; f.title = width + ' px'; f.setAttribute('aria-hidden', 'true');
+  var f = document.createElement('iframe'); f.width = width; f.height = HEIGHT; f.title = width + ' px'; f.setAttribute('aria-hidden', 'true');
   document.getElementById('frames').appendChild(f);
   return new Promise(function(done, fail){
     f.onload = function(){
@@ -140,8 +146,8 @@ function one(html, width){
         if (!ok && tries++ < 300) return setTimeout(ready, 100);
         wait(1500).then(function(){
           if (SHOW === 'guide') win.openHelp();
-          if (SHOW === 'sharemenu') d.getElementById('sharebtn').click();
-          if (SHOW === 'share'){ d.getElementById('sharebtn').click(); d.getElementById('shareMore').hidden = false; d.querySelector('.sharebox').scrollTop = 9999; }   // as on a phone that has its own share sheet
+          if (SHOW === 'sharemenu'){ d.getElementById('sharebtn').click(); d.getElementById('shareMore').hidden = false; }
+          if (SHOW === 'share'){ d.getElementById('sharebtn').click(); d.getElementById('shareMore').hidden = false; d.querySelector('.share-body').scrollTop = 9999; }   // as on a phone that has its own share sheet
           if (SHOW === 'shot') win.shareImages();
           if (SHOW === 'map'){ win.NinoMap.openFull('card'); return wait(400).then(function(){ win.NinoMap.SST.show('sst'); return wait(6000); }); }
           return wait(SHOW === 'shot' ? 4000 : 500);
@@ -160,8 +166,8 @@ function one(html, width){
     f.srcdoc = html;
   });
 }
-fetch('../index.html?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
-  var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><style>::-webkit-scrollbar{display:none}</style><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ',' + JSON.stringify(SIZE) + ');<\/script>');
+fetch(SRC + '?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+  var html = t.replace(/env\(safe-area-inset-bottom(,\s*0px)?\)/g, SAFE + 'px').replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><style>::-webkit-scrollbar{display:none}</style><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ',' + JSON.stringify(SIZE) + ');<\/script>');
   return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
 }).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE, 'size ' + SIZE].join(', ') + '\n' + lines.join('\n') + (OFF.length ? '\nstatus, px off centre: ' + OFF.join(' ') + '\nspace over/under it: ' + GAPS.join(' ') : '') + (CORNER.length ? '\nShare, px from the top/side: ' + CORNER.join(' ') : '') + '\ntitle size at each width, ' + head.join(' '); })
   .catch(function(e){ document.getElementById('report').textContent = 'finished with an error: ' + e; });
