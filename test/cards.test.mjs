@@ -97,6 +97,9 @@ for (const lang of ['zh', 'en', 'ms']) t(`the share box follows the Woo Brothers
   let made = 0; w.shareImages = () => made++; $('#sharePic').click(); assert.equal(made, 1); assert.ok(!box.classList.contains('show'));
   press(); $('#sharedlg .help-x').click(); assert.ok(!box.classList.contains('show'));
   press(); assert.equal($('#sharetxt').value, v, 'opens afresh'); assert.equal($('#shareStatus').textContent, ''); box.click(); assert.ok(!box.classList.contains('show'));
+  // Title and buttons stay put; only the part between them scrolls, so no text can show under the buttons.
+  assert.deepEqual([...$('.sharebox').children].map((e) => e.className), ['help-panel-head', 'share-body', 'share-btns']); assert.ok($('.share-body #sharetxt') && $('.share-body .wb-link') && $('.share-body svg.qr'));
+  if (lang === 'zh') assert.deepEqual($('#t-sbHint').textContent.split('\u200b'), ['用手机相机', '扫描这个二维码，', '就能打开软件。'], 'line breaks never fall inside a word');
   // With no readings the app itself can still be shared.
   const none = await open(ctx, lang, { roni: '', weekly: '' }), n = none.document;
   assert.equal(n.querySelectorAll('#sharebtn').length, 1); n.getElementById('sharebtn').click(); assert.ok(n.getElementById('sharedlg').classList.contains('show'));
