@@ -170,6 +170,19 @@ export function buildChecks(proxy, site){
         return { ts: Date.parse(o.fetchedAt), note: `fetched ${o.fetchedAt}, winds to ${o.time[o.time.length - 1]}` };
       } },
 
+    // NOAA's monthly outlook, whole, saved by outlook-data.yml. Dated by when it
+    // was really fetched: it is asked for daily, so two days means the job stopped.
+    // The issue itself has the app's own limit, OUTLOOK_MAX_DAYS.
+    { name: 'built: NOAA outlook', url: S('data/outlook.json'), budget: 2,
+      check: t => {
+        const o = JSON.parse(t);
+        if (!o.status || !o.synopsis) throw new Error('no status or synopsis');
+        const issue = days(parseProseDate(o.issued)), late = o.next ? days(parseProseDate(o.next)) : 0;
+        if (issue > 45) throw new Error(`issue of ${o.issued} is ${issue.toFixed(0)}d old, the app no longer shows it`);
+        return { ts: Date.parse(o.fetchedAt), note: `${o.status} — issued ${o.issued}, next ${o.next}, fetched ${o.fetchedAt}`,
+                 warn: late > 2 ? `the issue announced for ${o.next} has not appeared` : null };
+      } },
+
     // Kept as a fallback path, so a WARN here is informational: the app no
     // longer depends on it.
     // The Worker SST path nothing reads unless data/ is missing. Wide budget so
@@ -193,7 +206,8 @@ export function buildChecks(proxy, site){
                        : `fell back to ${o.source}, the ~2-week-old final product` };
       } },
 
-    { name: 'outlook (CPC discussion)', url: P('outlook'), budget: 45,
+    // soft: the backup for data/outlook.json above, read only when that is missing or old.
+    { name: 'outlook via Worker (fallback only)', url: P('outlook'), budget: 45, soft: true,
       check: t => {
         const o = JSON.parse(t);
         if (o.ok !== true) throw new Error(o.reason || 'ok:false');

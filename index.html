@@ -2032,6 +2032,7 @@ var T = {
   outlookNote:{zh:'（NOAA 原文，每月更新）', en:'(NOAA original text, monthly)', ms:'(teks asal NOAA, bulanan)'},
   outlookNext:{zh:'NOAA 每月发布一次，下一期：{d}', en:'NOAA issues this monthly; next update: {d}', ms:'NOAA menerbitkan ini setiap bulan; kemas kini seterusnya: {d}'},
   outlookOwn: {zh:'软件译自 NOAA 英文原文，以原文为准（见 ⓘ 说明）', en:'', ms:'Diterjemah oleh aplikasi ini daripada teks Inggeris NOAA; teks asal diguna pakai (lihat panduan ⓘ)'},
+  outlookPart:{zh:'这里只取到第一句，NOAA 原文可能不止一句。', en:'Only the first sentence was available; NOAA’s summary may be longer.', ms:'Hanya ayat pertama diperoleh; ringkasan NOAA mungkin lebih panjang.'},
   outlookEn:  {zh:'这是 NOAA 的英文原文。本期措辞软件无法准确翻译，所以不译。', en:'', ms:'Ini teks asal NOAA dalam bahasa Inggeris. Aplikasi ini tidak dapat menterjemah ayat bulan ini dengan tepat.'},
   // --- plain-language helpers ---
   helpToggle: {zh:'这些数字是什么意思？', en:'What do these numbers mean?', ms:'Apakah maksud nombor-nombor ini?'},
@@ -3350,6 +3351,43 @@ var MJO = ownFeed({
   }
 });
 
+// NOAA's monthly outlook: the whole text from the site's own file, which
+// outlook-data.yml keeps (tools/build-outlook.mjs). The Worker is the backup. It
+// passes on the first sentence only, so its text is marked as part (full:false)
+// and never replaces the whole text of the same issue.
+function outlookTs(o){ return o && o.issued ? bomDateTs(o.issued) : 0; }
+// Good while no newer issue is due (13:00 UTC on the announced day, the earliest
+// NOAA publishes), or when it was checked in the last day and a half. Else the
+// job has stopped, and the Worker may know a newer issue.
+function outlookCurrent(o){
+  return !o.full || Date.now() < (o.next ? bomDateTs(o.next) + 13*3600000 : 0) || Date.now() - o.at < 36*3600000;
+}
+var OUT = ownFeed({
+  ts: outlookTs, current: outlookCurrent,
+  restore: function(c){ return parseOutlook(c.out); }, save: function(c, r){ c.out = r; },
+  ask: function(take, waiting){
+    function read(p, whole){
+      return p.then(function(x){
+        var o = parseOutlook(x);
+        if (!o || o.full !== whole) throw new Error('outlook: nothing usable');
+        return o;
+      });
+    }
+    var file = read(fetch('./data/outlook.json', {cache:'no-cache'}).then(function(r){
+      if (!r.ok) throw new Error('outlook file '+r.status); return r.json(); }), true);
+    file.then(take, function(){});
+    return withTimeout(file, WIND_FILE_WAIT_MS).then(function(o){
+      if (!outlookCurrent(o)) throw new Error('outlook file too old');
+    }).catch(function(){
+      if (!waiting()) return;
+      var p = read(getFeed('outlook'), false);
+      p.then(take, function(){});
+      return withTimeout(p, OWN_TRY_MS);
+    });
+  }
+});
+function outlookReading(){ return OUT.data && ageDays(outlookTs(OUT.data)) <= OUTLOOK_MAX_DAYS ? OUT.data : null; }
+
 // The reading if it is fresh enough to use, else null.
 function monReading(){
   var m = MON.data;
@@ -3395,14 +3433,13 @@ function load(){
   var iodFeed = Promise.resolve(null);   // BoM retired; slot kept so res[] indexes hold
   LAST_LOAD = Date.now();
   var OPT_MS = 12000;   // optional feeds: give up and render without them
-  MON.load(); MJO.load();   // see "Wind and MJO data load on their own"
-  var outFeed = withTimeout(getFeed('outlook'), OPT_MS, null);
+  MON.load(); MJO.load(); OUT.load();   // see "Wind and MJO data load on their own"
   // Monthly DMI: only ever used if BoM has no weekly figure. Bonus feed, so a
   // failure resolves to null rather than taking the whole load down.
   var dmiFeed = withTimeout(getFeed('dmimon'), OPT_MS, null);
   sstLoad();   // fire and forget: the map works fine without it
   // Core feeds: a stall rejects, which drops to the saved copy below.
-  Promise.all([ withTimeout(getFeed('roni'), 20000), withTimeout(getFeed('weekly'), 20000), iodFeed, outFeed, dmiFeed,
+  Promise.all([ withTimeout(getFeed('roni'), 20000), withTimeout(getFeed('weekly'), 20000), iodFeed, dmiFeed,
                 dmiFeedStatic ])
     .then(function(res){
       var roni = parseSeasonal(res[0], 2);   // RONI anom in col 2
@@ -3411,17 +3448,16 @@ function load(){
       // IOD comes back as JSON {ok,value,asOf} from the Worker's BOM scrape.
       // BoM weekly first; the monthly chain only fills in when BoM gives us
       // no usable figure (event over, wording changed, Worker down).
-      var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, res[4]), dmiComputed);
-      var out = parseOutlook(res[3]);
+      var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, res[3]), dmiComputed);
       // Save the fresh feeds so the app can show them next time it's offline.
       try {
         localStorage.setItem('enso-cache', JSON.stringify({
           roni: res[0], weekly: res[1], iod: res[2] || '', mjo: MJO.data ? MJO.data.raw : '',
-          mon: MON.data, out: res[3] || '', dmimon: res[4] || '',
+          mon: MON.data, out: OUT.data || '', dmimon: res[3] || '',
           dmi: dmiComputed || null, at: Date.now()
         }));
       } catch(e){ /* storage full or blocked — ignore */ }
-      render(roni, weekly, null, iod, out);
+      render(roni, weekly, null, iod);
     })
     .catch(function(e){
       // Fetch failed (likely offline). Fall back to the last-saved data.
@@ -3434,8 +3470,7 @@ function load(){
         // same IOD (the computed DMI used to be dropped here).
         var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, raw.dmimon),
                                   dmiComputed || raw.dmi || null);
-        var out = parseOutlook(raw.out);
-        if (roni.length && weekly.length) { render(roni, weekly, raw.at, iod, out); return; }
+        if (roni.length && weekly.length) { render(roni, weekly, raw.at, iod); return; }
       }
       renderError(e); // no cache to fall back on
     });
@@ -3494,7 +3529,10 @@ function parseIod(text){
     return { ok:false, reason:(o && o.reason) || 'no data' };
   } catch(e){ return { ok:false, reason:'bad json' }; }
 }
-// Parse the Worker's CPC outlook JSON {ok,status,synopsis,issued}. Returns
+var OUTLOOK_MAX_DAYS = 45;
+// Reads the outlook from the site's file, the Worker or the saved copy, all
+// {ok,status,synopsis,issued,next}. Only the file says when it was fetched, and
+// only the file holds the whole synopsis. Returns
 // null on any problem or if the issue date is >45 days old (monthly product) —
 // the outlook row is a bonus and is simply omitted rather than shown stale.
 function parseOutlook(text){
@@ -3503,10 +3541,12 @@ function parseOutlook(text){
     var o = (typeof text === 'string') ? JSON.parse(text) : text;
     if (!o || o.ok !== true || !o.status) return null;
     // Undated = cannot age-check = not shown (ageDays -> Infinity).
-    if (ageDays(o.issued ? bomDateTs(o.issued) : 0) > 45) return null;
+    if (ageDays(o.issued ? bomDateTs(o.issued) : 0) > OUTLOOK_MAX_DAYS) return null;
+    var at = Date.parse(o.fetchedAt) || 0;
     // The Worker also sends an AI translation; it is not used (see OutlookText).
-    return { status:o.status, synopsis:o.synopsis || null,
-             issued:o.issued || null, next:o.next || null };
+    return { ok:true, status:o.status, synopsis:o.synopsis || null,
+             issued:o.issued || null, next:o.next || null,
+             fetchedAt:o.fetchedAt || null, at:at, full:at > 0 && !!o.synopsis };
   } catch(e){ return null; }
 }
 /* ===================== NOAA SYNOPSIS IN CHINESE AND MALAY =====================
@@ -3533,21 +3573,26 @@ var OutlookText = (function(){
     'expected':    ['预计会',   'dijangka'],
     'anticipated': ['预计会',   'dijangka'],
     'will':        ['会',       'akan'],
-    'may':         ['有可能',   'mungkin']
+    'may':         ['有可能',   'mungkin'],
+    'potential':   ['有可能',   'mungkin'],
+    'potentially': ['有可能',   'mungkin'],
+    'possibly':    ['有可能',   'mungkin']
   };
   var L = '(most likely|likely|favored|expected|anticipated)';
   var STRENGTH = { 'weak':['弱','lemah'], 'moderate':['中等强度','sederhana'], 'strong':['强','kuat'], 'very strong':['极强','sangat kuat'] };
   var ST = '(weak|moderate|very strong|strong)';
   var SEASON = { spring:['春','musim bunga'], summer:['夏','musim panas'], fall:['秋','musim luruh'], autumn:['秋','musim luruh'], winter:['冬','musim sejuk'] };
   var VERB = {
-    strengthen:'up', weaken:'down', persist:'stay', 'continue':'stay', emerge:'come', develop:'come', form:'come', begin:'start'
+    strengthen:'up', weaken:'down', persist:'stay', 'continue':'stay', emerge:'come', develop:'come', form:'come', begin:'start',
+    persisting:'stay', continuing:'stay', lasting:'stay', emerging:'come', developing:'come', forming:'come'
   };
   var V = '(strengthen|weaken|persist|continue|emerge|develop|form|begin)';
+  var VING = '(persisting|continuing|lasting|emerging|developing|forming)';
 
   function translate(en, lang){
     var k = lang === 'zh' ? 0 : lang === 'ms' ? 1 : -1, zh = k === 0;
     if (k < 0 || !en) return null;
-    var s = String(en).normalize('NFC').replace(/[\u00a0\s]+/g,' ').replace(/\s*[\u2010-\u2015]\s*/g,'-').replace(/ - /g,'-').trim();
+    var s = String(en).normalize('NFC').replace(/[\u00a0\s]+/g,' ').replace(/\s*[-\u2010-\u2015]\s*/g,'-').trim();
     var pos = 0, FAIL = {};
     function eat(re){                       // take a phrase off the front, or nothing
       var m = new RegExp('^(?:' + re + ')', 'i').exec(s.slice(pos));
@@ -3592,16 +3637,18 @@ var OutlookText = (function(){
     }
     function season(){
       return attempt(function(){
-        eat('the '); var late = eat('(early|late) '), nh = eat('Northern Hemisphere ');
+        eat('the '); var y0 = eat('(\\d{4})-(\\d{2}) (?=winter)'), late = eat('(early|late) '), nh = eat('Northern Hemisphere ');
         var parts = [], m, last;
         do {
           var q = parts.length ? eat('(early|late) ') : (eat('(early|late) ') || late);
           m = need(eat('(spring|summer|fall|autumn|winter)')); last = low(m[1]);
           var w = SEASON[last][k], e = q && low(q[1]);
           parts.push(zh ? (e === 'early' ? '初' + w : e === 'late' ? '晚' + w : w + '季') : (e === 'early' ? 'awal ' : e === 'late' ? 'akhir ' : '') + w);
-        } while (parts.length < 2 && eat(' and '));
+        } while (parts.length < 2 && eat(' and (?=(?:early |late )?(?:spring|summer|fall|autumn|winter))'));
         var inner = attempt(function(){ need(eat(' \\(')); var p = need(months()); need(eat('\\)')); return p; });
-        var y = eat(' (\\d{4})(?:-(\\d{2}|\\d{4}))?');
+        var y = y0 || eat(' (\\d{4})(?:-(\\d{2}|\\d{4}))?');
+        // "spring 2021 (April-June)": the months can also follow the year
+        if (y && !inner) inner = attempt(function(){ need(eat(' \\(')); var p = need(months()); need(eat('\\)')); return p; });
         if (y && y[2] && (last !== 'winter' || (+y[1] + 1) % 100 !== +y[2] % 100)) throw FAIL;
         // One winter spans two years; in Chinese it is named by the year it starts in.
         if (y && !y[2] && last === 'winter') throw FAIL;
@@ -3611,35 +3658,41 @@ var OutlookText = (function(){
     }
     function period(){
       var m = months(); if (m) return m;
+      m = attempt(function(){ need(eat('the ')); var x = need(months()); need(eat(' season')); return x; }); if (m) return m;
+      m = attempt(function(){ need(eat('the remainder of ')); var x = need(season()); return zh ? x + '余下的时间' : 'baki ' + x; }); if (m) return m;
       m = season(); if (m) return m;
+      if (eat('the near-term')) return zh ? '短期内' : 'jangka masa terdekat';
+      if (eat('the next month or so')) return zh ? '未来一个月左右' : 'kira-kira sebulan akan datang';
       if ((m = eat('the end of (?:the year|(\\d{4}))'))) return zh ? (m[1] ? m[1] + '年底' : '年底') : 'akhir tahun' + (m[1] ? ' ' + m[1] : ' ini');
-      if (eat('the next month')) return zh ? '未来一个月内' : 'sebulan akan datang';
+      if (eat('the next month(?! or)')) return zh ? '未来一个月内' : 'sebulan akan datang';
       if (eat('the next couple of months')) return zh ? '未来两个月左右' : 'kira-kira dua bulan akan datang';
       return null;
     }
     // where: "at" (in, during, within), "to" (through, into), "by"
     function when(){
       return attempt(function(){
-        var m = need(eat('(in|during|within|through|into|by) ')), w = low(m[1]), least = w === 'through' && eat('at least ');
+        var m = need(eat('(in|during|within|for|through|into|by) ')), w = low(m[1]), least = w === 'through' && eat('at least ');
         var p = need(period());
-        return { at: /^(in|during|within)$/.test(w) ? 'at' : w === 'by' ? 'by' : 'to', p: p, least: !!least };
+        return { at: /^(in|during|within|for)$/.test(w) ? 'at' : w === 'by' ? 'by' : 'to', p: p, least: !!least };
       });
     }
-    function at(w){ return zh ? (w.at === 'by' ? '到' + w.p + '时' : w.p) : (w.at === 'by' ? 'menjelang ' : /^(musim|awal|akhir)/.test(w.p) ? 'pada ' : /^(kira|sebulan)/.test(w.p) ? 'dalam ' : 'pada ') + w.p; }
+    function at(w){ return zh ? (w.at === 'by' ? '到' + w.p + '时' : w.p) : (w.at === 'by' ? 'menjelang ' : /^(musim|awal|akhir|baki)/.test(w.p) ? 'pada ' : /^(kira|sebulan|jangka)/.test(w.p) ? 'dalam ' : 'pada ') + w.p; }
+    function during(w){ return w.at === 'to' ? (zh ? '直到' : 'hingga ') + w.p : at(w); }
     function upto(w){ return zh ? (w.least ? '至少' : '') + '持续到' + w.p : 'berterusan ' + (w.least ? 'sekurang-kurangnya ' : '') + 'hingga ' + w.p; }
 
     // ---- a chance: "82% chance", "a greater than 90% chance" ----
-    function chance(){
+    function chance(bare){
       return attempt(function(){
         var stay = eat('remaining '); if (!stay) eat('an? ');
         var over = eat('(?:greater|more) than '); if (over) eat('an? ');
-        var m = need(eat('(\\d{1,3})% chance'));
-        if (+m[1] > 100 || (stay && !over)) throw FAIL;
-        return { n: m[1] + '%', over: !!over, stay: !!stay };
+        var m = need(eat('(~)?((?:\\d{1,3}-)?\\d{1,3})%(?: chance)?')), v = m[2].split('-').map(Number);
+        if (!/chance$/i.test(m[0]) && !bare) throw FAIL;
+        if (Math.max.apply(null, v) > 100 || (v[1] && v[0] >= v[1]) || (stay && !over) || (over && (m[1] || v[1]))) throw FAIL;
+        return { n: (m[1] ? zh ? '约' : 'kira-kira ' : '') + m[2] + '%', over: !!over, stay: !!stay };
       });
     }
     function cz(c){                          // "几率为82%", after a subject or alone
-      if (zh) return '几率' + (c.stay ? '一直高于' + c.n : c.over ? '高于' + c.n : '为' + c.n);
+      if (zh) return '几率' + (c.stay ? '一直高于' : c.over ? '高于' : /^约/.test(c.n) ? '' : '为') + c.n;
       return 'kebarangkalian ' + (c.stay ? 'kekal melebihi ' : c.over ? 'melebihi ' : '') + c.n;
     }
     function bracket(){                      // "(82% chance in May-July 2026)"
@@ -3651,10 +3704,10 @@ var OutlookText = (function(){
             var a = need(state()); need(eat(' and ')); var c2 = need(chance()); need(eat(' of ')); var b = need(state()); need(eat(' '));
             w = need(when()); if (w.at !== 'at' || c.over || c2.over) throw FAIL;
             more = zh ? w.p + a.name + '的几率为' + c.n + '，' + b.name + '为' + c2.n : at(w) + ', ' + a.name + ' ' + c.n + ' dan ' + b.name + ' ' + c2.n;
-          } else { w = need(when()); if (w.at !== 'at') throw FAIL; }
+          } else { w = need(when()); if (w.at === 'by' || w.least) throw FAIL; }
         }
         need(eat('\\)'));
-        return zh ? '（' + (more || (w ? w.p + '的' : '') + cz(c)) + '）' : ' (' + (more || cz(c) + (w ? ' ' + at(w) : '')) + ')';
+        return zh ? '（' + (more || (w ? during(w) + '的' : '') + cz(c)) + '）' : ' (' + (more || cz(c) + (w ? ' ' + during(w) : '')) + ')';
       }) || '';
     }
 
@@ -3662,7 +3715,7 @@ var OutlookText = (function(){
     function verb(h){
       var g = eat('gradually '), v = need(eat(V)), kind = VERB[low(v[1])], soon = eat(' soon');
       var w = attempt(function(){ need(eat(' ')); return when(); }), span = null;
-      if (!w && (span = eat(' for the next several (months|seasons)'))) span = low(span[1]);
+      if (!w && (span = eat(' for the next (several months|several seasons|month or two)'))) span = low(span[1]);
       return phrase(h, kind, !!g, soon, w, span) + bracket() + orAt();
     }
     function orAt(){                         // "... or July-September (69% chance)"
@@ -3674,7 +3727,8 @@ var OutlookText = (function(){
       if (soon && kind !== 'come') throw FAIL;
       if (span){
         if (kind !== 'stay') throw FAIL;
-        return zh ? h + '在未来几' + (span === 'months' ? '个月' : '季') + '持续' : h + ' berterusan untuk beberapa ' + (span === 'months' ? 'bulan' : 'musim') + ' akan datang';
+        return zh ? h + '在未来' + { 'several months':'几个月', 'several seasons':'几季', 'month or two':'一两个月' }[span] + '持续'
+                  : h + ' berterusan untuk ' + { 'several months':'beberapa bulan', 'several seasons':'beberapa musim', 'month or two':'satu atau dua bulan' }[span] + ' akan datang';
       }
       if (!w) return zh ? h + (soon ? '很快' : '') + word : h + ' ' + word + (soon ? ' tidak lama lagi' : '');
       if (w.at === 'to'){
@@ -3690,8 +3744,9 @@ var OutlookText = (function(){
       if (w.at === 'to') return zh ? S.name + h + upto(w) : S.name + ' ' + h + ' ' + upto(w);
       return zh ? at(w) + h.replace(/会$/, '') + '处于' + S.as : S.as + ' ' + h + ' ' + at(w);
     }
-    function turn(h, a, b, w){               // a transition
+    function turn(h, a, b, w){               // a transition; b null = only what it moves away from
       if (w.at === 'to') throw FAIL;
+      if (!b) return zh ? (w.at === 'by' ? at(w) + h : h + '在' + w.p) + '脱离' + a.name : 'peralihan daripada ' + a.name + ' ' + h + ' berlaku ' + at(w);
       return zh ? (w.at === 'by' ? at(w) + h : h + '在' + w.p) + (a ? '从' + a.name : '') + '转为' + b.name
                 : (a ? 'peralihan daripada ' + a.name + ' kepada ' : 'peralihan kepada ') + b.name + ' ' + h + ' berlaku ' + at(w);
     }
@@ -3705,6 +3760,14 @@ var OutlookText = (function(){
         if (first && (m = eat(' continues to (strengthen|weaken)'))) part = S.name + (zh ? '继续' : ' terus ') + (low(m[1]) === 'strengthen' ? (zh ? '增强' : 'mengukuh') : (zh ? '减弱' : 'melemah'));
         else if (first && (m = eat(' is (gradually )?(strengthening|weakening)'))) part = S.name + (zh ? '正在' + (m[1] ? '逐渐' : '') : ' sedang ') + (low(m[2]) === 'strengthening' ? (zh ? '增强' : 'mengukuh') : (zh ? '减弱' : 'melemah')) + (!zh && m[1] ? ' secara beransur-ansur' : '');
         else if (first && eat(' (?:continues|persists)')) part = S.name + (zh ? '仍在持续' : ' masih berterusan');
+        else if (first && eat(' has ended')) part = zh ? S.name + '已经结束' : S.name + ' telah berakhir';
+        else if (first && eat(' have developed')) part = zh ? S.as + '已经形成' : S.as + ' telah terbentuk';
+        else if (!first && h && eat(' (?=into )')) part = upto(need(when())) + bracket();
+        else if (!first && h && w && w.at === 'to' && eat(' (?=(?:spring|summer|fall|autumn|winter) )')) part = upto({ at:'to', p:need(season()) }) + bracket();
+        else if (!first && h && eat(' (?:then )?transition to ')){
+          var B = need(state()); w = attempt(function(){ need(eat(' ')); return when(); }); if (w && w.at !== 'at') throw FAIL;
+          part = (zh ? '随后' + (w ? '在' + w.p : '') + '转为' + B.name : 'kemudian beralih kepada ' + B.name + (w ? ' ' + at(w) : '')) + bracket();
+        }
         else if (first && eat(' (?:is|are) present')) part = zh ? '目前处于' + S.as : 'Kini dalam ' + S.as;
         else if ((m = eat((first ? ' (?:is|are) ' : ' (?:(?:is|are) )?') + L + ' to '))){ h = how(m); part = (first ? S.name + (zh ? '' : ' ') : '') + verb(h); }
         else if (first && (m = eat(' (?:is|are) ' + L + '(?= but chances decrease to )'))) part = zh ? '仍' + how(m) + '为' + S.name : S.name + ' masih ' + how(m);
@@ -3717,7 +3780,8 @@ var OutlookText = (function(){
         else throw FAIL;
         out += (first ? '' : zh ? '，并' : ' dan ') + part;
         first = false;
-        if (!attempt(function(){ need(eat(',? and')); return /^ /.test(s.slice(pos)); })) break;
+        // "... and" goes on with the same subject, unless a new one follows it.
+        if (!attempt(function(){ need(eat(',? and')); var p = pos; if (attempt(function(){ need(eat(' ')); return state(); })) throw FAIL; pos = p; return /^ /.test(s.slice(pos)); })) break;
       }
       return out;
     }
@@ -3727,59 +3791,113 @@ var OutlookText = (function(){
     function main(){
       var a, b, c, m, w;
       if (eat('a transition from ')){
-        a = need(state()); need(eat(' to ')); b = need(state()); m = need(eat(' is ' + L + ' ')); w = need(when());
+        a = need(state()); b = eat(' to ') ? need(state()) : null; m = need(eat(' is ' + L + ' ')); w = need(when());
         return turn(how(m), a, b, w) + bracket();
       }
       if (eat('there is ')){
-        c = need(chance()); need(eat(' of ')); a = need(state()); w = attempt(function(){ need(eat(' ')); return when(); });
+        c = need(chance());
+        if (eat(' of a transition from ')){
+          a = need(state()); need(eat(' to ')); b = need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+          return zh ? w.p + '从' + a.name + '转为' + b.name + '的' + cz(c) : 'terdapat ' + cz(c) + ' untuk peralihan daripada ' + a.name + ' kepada ' + b.name + ' ' + at(w);
+        }
+        if (eat(' that ')){
+          a = need(state()); need(eat(' will (?:continue|persist) ')); w = need(when()); if (w.at !== 'to') throw FAIL;
+          return zh ? a.name + upto(w) + '的' + cz(c) : 'terdapat ' + cz(c) + ' bahawa ' + a.name + ' akan ' + upto(w);
+        }
+        need(eat(' of ')); a = need(state()); w = attempt(function(){ need(eat(' ')); return when(); });
         if (w && w.at !== 'at') throw FAIL;
         return zh ? (w ? w.p : '') + '处于' + a.as + '的' + cz(c) : 'terdapat ' + cz(c) + ' untuk ' + a.as + (w ? ' ' + at(w) : '');
+      }
+      if (eat('a brief period of ')){
+        a = need(state()); m = need(eat(' is ' + L + ' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+        return zh ? w.p + how(m).replace(/会$/, '') + '短暂处于' + a.as : 'tempoh singkat ' + a.as + ' ' + how(m) + ' ' + at(w);
+      }
+      if (eat('chances of ')){
+        a = need(state()); need(eat(' increase into ')); w = need(period()); need(eat(', but remain comparable to ')); b = need(state());
+        return zh ? '进入' + w + '，' + a.as + '的几率会上升，但仍与' + b.name + '相当' : 'kebarangkalian ' + a.as + ' meningkat menjelang ' + w + ', tetapi masih setara dengan ' + b.name;
+      }
+      if (eat('the chance (?:for|of) ')){
+        a = need(state()); need(eat(' is ')); c = need(chance(true));
+        return zh ? a.name + '的' + cz(c) : 'kebarangkalian ' + a.name + ' ialah ' + (c.over ? 'melebihi ' : '') + c.n;
       }
       a = need(state());
       return predicate(a);
     }
+    // "a 62% chance of El Niño developing during P", from its state on
+    function grow(pre, S, c){
+      var v = need(eat(' ' + VING + ' ')), stay = VERB[low(v[1])] === 'stay', w = need(when());
+      if ((w.at === 'to') !== stay) throw FAIL;
+      return zh ? pre.replace(/^，(随后)?$/, '，$1') + S.name + (stay ? upto(w) : (w.at === 'by' ? at(w) : '在' + w.p) + '出现') + '的' + cz(c)
+                : pre + cz(c) + ' untuk ' + S.name + ' ' + (stay ? upto(w) : 'muncul ' + at(w));
+    }
     // ---- what can follow a comma ----
     function tail(){
-      var a, c, m, w, h;
+      var a, b, c, m, w, h, o;
       if (eat(',? before weakening ')){ w = need(when()); if (w.at !== 'to' || w.least) throw FAIL;
         return zh ? '，之后在' + w.p + '期间减弱' : ', sebelum melemah sepanjang ' + w.p; }
       if (eat(' before reverting to ')){ a = need(state()); return zh ? '，之后恢复为' + a.name : ' sebelum kembali kepada ' + a.name; }
       if (eat(', followed by ')){
-        c = need(chance()); need(eat(' of a transition to ')); a = need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+        c = need(chance());
+        if (eat(' of (?!a transition)')) return grow(zh ? '，随后' : ', diikuti ', need(state()), c);
+        need(eat(' of a transition to ')); a = need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
         return zh ? '，随后在' + w.p + '转为' + a.name + '的' + cz(c) : ', diikuti ' + cz(c) + ' untuk peralihan kepada ' + a.name + ' ' + at(w);
       }
       if (eat(', decreasing to ')){ c = need(chance()); need(eat(' ')); w = need(when()); if (w.at !== 'at' || c.over || c.stay) throw FAIL;
         return zh ? '，' + w.p + '降至' + c.n : ', menurun kepada ' + c.n + ' ' + at(w); }
       if (eat(' but chances decrease to ')){ m = need(eat('(\\d{1,2})% ')); w = need(when()); if (w.at !== 'at') throw FAIL;
         return zh ? '，但' + w.p + '的几率降至' + m[1] + '%' : ', tetapi kebarangkalian menurun kepada ' + m[1] + '% ' + at(w); }
+      if (eat(', though confidence is lower')) return (zh ? '，但把握较低' : ', walaupun keyakinannya lebih rendah') + bracket();
+      if (eat(' and (?=(?:El|La) Ni|ENSO-neutral)')) return (zh ? '，' : ', dan ') + predicate(need(state()));   // a new subject
       if (!eat(',? with ')) return null;
       var pre = zh ? '，' : ', dengan ';
       if ((m = eat('chances exceeding (\\d{1,2})% '))){ w = need(when()); if (w.at !== 'to' || w.least) throw FAIL;
         return zh ? '，直到' + w.p + '几率都高于' + m[1] + '%' : pre + 'kebarangkalian melebihi ' + m[1] + '% hingga ' + w.p; }
       if (eat('equal chances of ')){ a = need(state()); need(eat(' and ')); m = need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
         return zh ? '，' + w.p + a.name + '与' + m.name + '的几率相同' : pre + 'kebarangkalian yang sama antara ' + a.name + ' dan ' + m.name + ' ' + at(w); }
+      if (eat('a potential transition to ')){
+        a = need(state()); need(eat(' ')); w = need(when());
+        return (zh ? '，' : pre) + turn(LIKELY.may[k], null, a, w) + bracket();
+      }
+      if ((m = eat('(increasing|the) odds of '))){
+        var rising = low(m[1]) === 'increasing'; a = need(state()); need(eat(' ' + VING + ' ')); w = need(when()); if (w.at === 'to') throw FAIL;
+        need(eat(' \\(')); c = need(chance()); need(eat('\\)'));
+        o = zh ? '，' + a.name + (w.at === 'by' ? at(w) : '在' + w.p) + '出现的' : a.name + ' muncul ' + at(w);
+        if (!rising) return zh ? o + cz(c) : pre + cz(c) + ' untuk ' + o;
+        return zh ? o + '几率上升（' + cz(c) + '）' : pre + 'kebarangkalian ' + o + ' meningkat (' + cz(c) + ')';
+      }
       if (eat('a transition to ')){
         a = need(state()); m = need(eat(' ' + L + ' ')); w = need(when());
         return (zh ? '，' : pre) + turn(how(m), null, a, w) + bracket();
       }
       if ((c = chance())){
         if (eat(' (?:that )?it will persist ')){ w = need(when()); if (w.at !== 'to') throw FAIL; return zh ? '，' + upto(w) + '的' + cz(c) : pre + cz(c) + ' untuk ' + upto(w); }
-        if (eat(' of ')){
+        if (eat(' of ' + '(?=(?:El Ni.o|La Ni.a|ENSO-neutral) ' + VING + ' )')) return grow(pre, need(state()), c);
+        if (eat(' of (?:or )?(?=(?:La|El) Ni.a or ENSO-neutral thereafter)')){
+          a = need(state()); need(eat(' or ')); b = need(state()); need(eat(' thereafter'));
+          return zh ? '，之后' + a.name + '或' + b.name + '的' + cz(c) : pre + cz(c) + ' untuk ' + a.name + ' atau ' + b.name + ' selepas itu';
+        }
+        if (eat(' (?:of|for) ')){
           var ev = attempt(function(){ eat('an? '); var g = need(strength()); need(eat('event')); return g; });
           a = ev ? null : need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
           if (ev) return zh ? '，' + w.p + '达到' + ev + '级别的' + cz(c) : pre + cz(c) + ' untuk mencapai tahap ' + ev + ' ' + at(w);
           return zh ? '，' + w.p + '处于' + a.as + '的' + cz(c) : pre + cz(c) + ' untuk ' + a.as + ' ' + at(w);
         }
-        need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
-        return zh ? '，' + w.p + '的' + cz(c) : pre + cz(c) + ' ' + at(w);
+        need(eat(' ')); w = need(when()); if (w.at === 'by' || w.least) throw FAIL;
+        return zh ? '，' + during(w) + '的' + cz(c) : pre + cz(c) + ' ' + during(w);
       }
       a = need(state());
       if (eat(' (?:or) ')){ m = need(state()); need(eat(' equally likely thereafter')); return zh ? '，之后' + a.name + '与' + m.name + '的几率相同' : ', selepas itu ' + a.name + ' dan ' + m.name + ' sama berkemungkinan'; }
-      m = need(eat(' ' + L + ' ')); h = how(m);
       var sep = zh ? '，' : ', manakala ';
+      if ((m = eat(' (potentially|possibly) '))){    // "La Niña possibly emerging during P and lasting through P2"
+        need(eat('(?:emerging|developing) ')); w = need(when()); if (w.at !== 'at') throw FAIL; h = how(m);
+        o = sep + a.name + (zh ? '' : ' ') + phrase(h, 'come', false, null, w, null) + bracket();
+        if (eat(' and (?:lasting|persisting) ')){ w = need(when()); if (w.at !== 'to') throw FAIL; o += (zh ? '，并' : ' dan ') + upto(w) + bracket(); }
+        return o;
+      }
+      m = need(eat(' ' + L + ' ')); h = how(m);
       if (eat('(?:persisting|continuing) ')){ w = need(when()); if (w.at !== 'to') throw FAIL; return sep + a.name + (zh ? '' : ' ') + phrase(h, 'stay', false, null, w, null) + bracket(); }
       if (eat('to ')){
-        var o = sep + a.name + (zh ? '' : ' ') + verb(h);
+        o = sep + a.name + (zh ? '' : ' ') + verb(h);
         while (attempt(function(){ return eat(' and '); })) o += (zh ? '，并' : ' dan ') + verb('').trim();
         return o;
       }
@@ -3788,7 +3906,7 @@ var OutlookText = (function(){
     }
     function sentence(){
       var lead = '', w;
-      if ((w = attempt(function(){ need(eat('In ')); pos -= 3; var x = need(when()); need(eat(', ')); return x; }))) lead = zh ? w.p + '，' : 'Pada ' + w.p + ', ';
+      if ((w = attempt(function(){ need(eat('(?=(?:In|By|During) )') ); var x = need(when()); need(eat(', ')); return x; }))) lead = at(w) + (zh ? '，' : ', ');
       else if (eat('Thereafter, ')) lead = zh ? '此后，' : 'Selepas itu, ';
       var out = lead + main(), t;
       while ((t = tail())) out += t;
@@ -3799,7 +3917,7 @@ var OutlookText = (function(){
     try {
       var res = [];
       while (pos < s.length) res.push(sentence());
-      var text = res.join(zh ? '' : ' '), pct = function(x){ return (x.match(/\d+%/g) || []).sort().join(); };
+      var text = res.join(zh ? '' : ' '), pct = function(x){ return (x.match(/(?:\d+-)?\d+%/g) || []).sort().join(); };
       return res.length && pct(text) === pct(s) ? text : null;
     } catch(e){ if (e === FAIL) return null; throw e; }
   }
@@ -3808,9 +3926,10 @@ var OutlookText = (function(){
 // The synopsis in the current language, and the line that says whose words it is:
 // this app's translation, or NOAA's English when that cannot be done exactly.
 function outlookSynopsis(out){
-  if (LANG === 'en') return { text: out.synopsis, by: '' };
+  var part = out.full ? '' : tr('outlookPart');
+  if (LANG === 'en') return { text: out.synopsis, by: '', part: part };
   var t = OutlookText.translate(out.synopsis, LANG);
-  return { text: t || out.synopsis, by: tr(t ? 'outlookOwn' : 'outlookEn') };
+  return { text: t || out.synopsis, by: tr(t ? 'outlookOwn' : 'outlookEn'), part: part };
 }
 // NOAA writes dates as "8 October 2026"; show them in the current language.
 function outDate(s){ return (s && shotDate(bomDateTs(s))) || s || ''; }
@@ -3882,9 +4001,9 @@ function swapParts(html, ids){
     if (now && next) now.parentNode.replaceChild(next, now);
   });
 }
-function render(roni, weekly, cachedAt, iod, out, ownOnly){
-  LAST_RENDER = [roni, weekly, cachedAt, iod, out];
-  var mon = monReading(), mjo = mjoReading();
+function render(roni, weekly, cachedAt, iod, ownOnly){
+  LAST_RENDER = [roni, weekly, cachedAt, iod];
+  var mon = monReading(), mjo = mjoReading(), out = outlookReading();
   var latest = roni[roni.length-1];
   var prev   = roni[roni.length-2] || latest;
   var phase  = phaseOf(latest.anom);
@@ -4017,7 +4136,7 @@ function render(roni, weekly, cachedAt, iod, out, ownOnly){
     ? '<div class="box box-warn"><b>'+tr('offlineCache')
       +'</b><span class="box-sub">'+tr('cachedAt')+' '+fmtCacheTime(cachedAt)+'</span></div>'
     : '')
-  +'<div class="card status-hero">'
+  +'<div class="card status-hero" id="herocard">'
     + cardTitle('curStatus')
     +'<div class="cardhead">'
       +'<span class="phase-badge '+phaseClass+'">'+phaseCond+'</span>'
@@ -4038,7 +4157,7 @@ function render(roni, weekly, cachedAt, iod, out, ownOnly){
       +(verdict.sub ? '<div class="verdict-sub">'+verdict.sub+'</div>' : '')+'</div>'
   +'</div>'
 
-  +'<div class="card">'
+  +'<div class="card" id="ronicard">'
     +cardTitle('roniTitle')
     +'<div class="cardhint">'+tr('helpRoni')+'</div>'
     + row(tr('latestSeason'), latest.seas+' '+latest.yr+' · '+fmt(latest.anom), vClass, seasonPlain(latest.seas))
@@ -4049,6 +4168,7 @@ function render(roni, weekly, cachedAt, iod, out, ownOnly){
               +outlookSynopsis(out).text
               +(out.issued?' ('+outDate(out.issued)+')':'')
               +(out.next?'<span class="box-sub">'+tr('outlookNext').replace('{d}', outDate(out.next))+'</span>':'')
+              +(outlookSynopsis(out).part ? '<span class="box-sub">'+outlookSynopsis(out).part+'</span>' : '')
               +(outlookSynopsis(out).by ? '<span class="box-sub">'+outlookSynopsis(out).by+'</span>' : '')
             +'</div>' : '')
         : '')
@@ -4122,8 +4242,8 @@ function render(roni, weekly, cachedAt, iod, out, ownOnly){
   +'<div class="swver">'+tr('swBuild')+' <span id="swver">'+(SW_RUNNING || '\u2026')+'</span></div>';
 
   if (ownOnly){
-    swapParts(html, ['verdictbox', 'mjocard', 'moncard', 'farmcard']);
-    if (document.getElementById('helpoverlay').classList.contains('show')) swapParts(helpContent(), ['helpnow', 'helpwheel', 'helpmjonow', 'helpmonnow']);
+    swapParts(html, ['herocard', 'ronicard', 'mjocard', 'moncard', 'farmcard']);
+    if (document.getElementById('helpoverlay').classList.contains('show')) swapParts(helpContent(), ['helpnow', 'helpnoaa', 'helpwheel', 'helpmjonow', 'helpmonnow']);
     return;
   }
   document.getElementById('app').innerHTML = html;
@@ -4750,10 +4870,10 @@ function helpContent(){
     +'<div class="mapwrap">'+walkerDiagram()+'</div>'
     +'<p class="box">'+tr('walkerNormalNote')+'</p>'
     +(nowTxt?'<p class="box box-now nowline" id="helpnow"><b>'+tr('helpNow')+'</b>'+nowTxt+'</p>':'')
-    +'<div class="box box-warn">'
+    +'<div class="box box-warn" id="helpnoaa">'
       +'<b>🔭 '+tr('helpOutlookLabel')+'</b>'
       +'<p>'+tr('helpOutlookTxt')+'</p>'
-      +(s && s.out ? '<p><b>'+outlookStatusLabel(s.out.status)+'</b>'+(outlookStatusLabel(s.out.status)!==s.out.status ? ' ('+s.out.status+')' : '')+(s.out.synopsis?' — '+s.out.synopsis:'')+(s.out.issued?' ('+outDate(s.out.issued)+')':'')+' '+tr('outlookNote')+'</p>' : '')
+      +(s && s.out ? '<p><b>'+outlookStatusLabel(s.out.status)+'</b>'+(outlookStatusLabel(s.out.status)!==s.out.status ? ' ('+s.out.status+')' : '')+(s.out.synopsis?' — '+s.out.synopsis:'')+(s.out.issued?' ('+outDate(s.out.issued)+')':'')+' '+tr('outlookNote')+(s.out.synopsis && !s.out.full ? ' '+tr('outlookPart') : '')+'</p>' : '')
       +'<a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" target="_blank" rel="noopener">'+tr('helpOutlookCheck')+'</a>'
     +'</div>'
     // ---------- IOD section (parallel structure to ENSO above) ----------
@@ -5124,7 +5244,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(b)b.style.display
    ?feed=roni     -> RONI.ascii.txt  (official relative ONI, monthly/seasonal)
    ?feed=weekly   -> wksst9120.for   (weekly Nino-region SST anomalies)
    ?feed=mjo      -> NOAA PSL ROMI daily text
-   ?feed=outlook  -> JSON {ok,status,synopsis,synopsisZh,synopsisMs,issued,next}  (CPC discussion scrape)
+   ?feed=outlook  -> (backup for data/outlook.json; first sentence only) JSON {ok,status,synopsis,synopsisZh,synopsisMs,issued,next}  (CPC discussion scrape)
    ?feed=dmimon   -> PSL monthly DMI text (IOD fallback)
    ?feed=sst      -> JSON map frame (fallback when data/sst/*.json is missing)
    Not called: ?feed=oni (available), ?feed=iod (retired; BoM 403s the Worker).

@@ -1,0 +1,57 @@
+name: NOAA outlook data
+
+# NOAA's monthly ENSO discussion comes out at 9 a.m. in Washington on the day the
+# last issue announced: 21:00 in Malaysia in the American summer, 22:00 in winter.
+#
+# The job starts at these hours every day, but it asks NOAA only when there is a
+# reason to (see due() in tools/build-outlook.mjs):
+#   - once a day, to show that the file is still right and to catch corrections
+#   - on the announced day, and after it until the new issue appears, at every run
+#
+# Its own job and its own concurrency group on purpose: a failure here must never
+# stop the winds, the ocean map or the IOD from being saved.
+on:
+  schedule:
+    - cron: '20 1,13-18 * * *'     # 09:20 and 21:20 to 02:20 in Malaysia
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build-outlook.mjs'
+      - '.github/workflows/outlook-data.yml'
+
+permissions:
+  contents: write          # the job commits the file it fetched
+
+concurrency:
+  group: outlook-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # On failure nothing is written, so the last good file stays as it is.
+      - name: Fetch NOAA's outlook
+        run: node tools/build-outlook.mjs ${{ github.event_name != 'schedule' && '--now' || '' }}
+
+      - name: Commit the file
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/outlook.json
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git commit -m "data: $(date -u +'%Y-%m-%d %H:%M') NOAA outlook"
+          # another data job or a code push may land at the same moment.
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

@@ -26,6 +26,7 @@ async function open(ctx, lang, feeds = {}, before = () => {}){
     w.Date.now = () => NOW; w.matchMedia ||= () => ({ matches: false, addEventListener(){} });
     w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'measureText' ? () => ({ width: 1 }) : () => {}, set: (o, k, v) => (o[k] = v, true) });
     w.fetch = async (u) => { const f = /feed=(\w+)&/.exec(u);
+      if (/data\/outlook\.json/.test(u) && all.file) return { ok: true, json: async () => JSON.parse(all.file) };
       if (/dmi\.json/.test(u)) return { ok: true, json: async () => ({ ok: true, value: 0.2, date: '2026-12-25', source: 'x' }) };
       if (f && all[f[1]]) return { ok: true, text: async () => all[f[1]] }; throw new TypeError('Failed to fetch'); };
     before(w);
@@ -91,6 +92,50 @@ t('the NOAA box says whose words it holds', async (ctx) => {
   }
   const w = await open(ctx, 'zh', say(known, 'Final La Niña Advisory / El Niño Watch'));
   assert.ok(w.document.getElementById('app').textContent.includes('拉尼娜最终警报（消退中） / 厄尔尼诺观察（酝酿中）'));
+});
+
+// ---- NOAA's outlook: the site's file first, the Worker as the backup ----
+const ONE = 'El Niño is likely to persist through January-March 2027 (81% chance).', TWO = ONE + ' ENSO-neutral is favored in May-July 2027 (60% chance).';
+const issue = (o) => JSON.stringify({ ok: true, status: 'El Niño Advisory', issued: '10 December 2026', next: '14 January 2027', ...o });
+const fromFile = (o) => issue({ synopsis: TWO, fetchedAt: '2026-12-27T01:20:00.000Z', ...o }), fromWorker = (o) => issue({ synopsis: ONE, ...o });
+const said = (w) => w.document.getElementById('ronicard').querySelector('.box')?.textContent || '';
+t('the whole summary is shown, from the file, and the Worker is not asked', async (ctx) => {
+  for (const lang of ['zh', 'ms', 'en']){
+    let asked = 0; const w = await open(ctx, lang, { file: fromFile(), outlook: fromWorker() }, (x) => { const f = x.fetch; x.fetch = (u, o) => { if (/feed=outlook/.test(u)) asked++; return f(u, o); }; });
+    assert.ok(said(w).includes(lang === 'en' ? TWO : w.OutlookText.translate(TWO, lang)), said(w)); assert.equal(asked, 0);
+    if (lang !== 'en') assert.ok(!said(w).includes(w.tr('outlookPart')));
+    w.openHelp(); assert.ok(w.document.getElementById('helpnoaa').textContent.includes(TWO), 'the guide has the English, whole');
+  }
+});
+t('one sentence it cannot translate keeps the whole summary in English', async (ctx) => {
+  const odd = ONE + ' Rainfall may surprise us.', w = await open(ctx, 'zh', { file: fromFile({ synopsis: odd }) });
+  assert.ok(said(w).includes(odd)); assert.ok(said(w).includes(w.tr('outlookEn')));
+});
+t('no file: the Worker\'s sentence is shown as part of the summary', async (ctx) => {
+  for (const lang of ['zh', 'ms', 'en']){ const w = await open(ctx, lang, { outlook: fromWorker() }); assert.ok(said(w).includes(w.tr('outlookPart'))); assert.ok(w.tr('outlookPart').length > 10); }
+});
+t('the newer issue wins, whichever source has it', async (ctx) => {
+  // A new issue was due on 24 December, and the file has not been checked for four days.
+  const old = { issued: '26 November 2026', next: '24 December 2026', fetchedAt: '2026-12-23T01:20:00.000Z' };
+  let w = await open(ctx, 'en', { file: fromFile(old), outlook: fromWorker({ issued: '24 December 2026', next: null }) });
+  assert.ok(said(w).includes('24 Dec 2026') && said(w).includes(w.tr('outlookPart')));
+  w = await open(ctx, 'en', { file: fromFile(old), outlook: fromWorker({ issued: '26 November 2026', next: '24 December 2026' }) });
+  assert.ok(said(w).includes(TWO), 'the same issue: the whole text stays'); assert.ok(!said(w).includes(w.tr('outlookPart')));
+  // The saved copy holds a newer issue than the file still does.
+  const save = (x) => x.localStorage.setItem('enso-cache', JSON.stringify({ out: JSON.parse(fromFile({ issued: '24 December 2026', next: null })) }));
+  w = await open(ctx, 'en', { file: fromFile({ ...old, fetchedAt: '2026-12-27T01:20:00.000Z' }) }, save); assert.ok(said(w).includes('24 Dec 2026'));
+});
+t('an issue past its limit is not shown, and offline keeps the last one', async (ctx) => {
+  let w = await open(ctx, 'en', { file: fromFile({ issued: '1 October 2026' }), outlook: '' }); assert.equal(said(w), '');
+  const saved = (out) => (x) => x.localStorage.setItem('enso-cache', JSON.stringify({ roni: RONI, weekly: weekly(['3.6']), out, at: NOW - 864e5 }));
+  w = await open(ctx, 'en', { roni: '', weekly: '', outlook: '' }, saved(JSON.parse(fromFile()))); assert.ok(said(w).includes(TWO));
+  w = await open(ctx, 'en', { roni: '', weekly: '', outlook: '' }, saved(fromWorker()));   // saved by a version before this one
+  assert.ok(said(w).includes(ONE) && said(w).includes(w.tr('outlookPart')));
+});
+t('the page does not wait for the outlook', async (ctx) => {
+  let land; const w = await open(ctx, 'en', {}, (x) => { const f = x.fetch; x.fetch = (u, o) => /data\/outlook/.test(u) ? new Promise((r) => { land = () => r({ ok: true, json: async () => JSON.parse(fromFile()) }); }) : f(u, o); });
+  assert.equal(w.document.querySelectorAll('#app .card').length, 9); assert.equal(said(w), '');
+  land(); await new Promise((r) => setTimeout(r, 20)); assert.ok(said(w).includes(TWO)); assert.ok(w.document.querySelector('#herocard .advisory'));
 });
 
 // ---- Aa: three text sizes ----

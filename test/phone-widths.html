@@ -11,7 +11,7 @@
     ?lang=zh|en|ms   &w=320,352,390,430
     &size=m|l|xl     the Aa button's three sizes
     &show=cards|guide|sharemenu|share|shot|map    which screen
-    &state=live|loading|gaps|offline|error|calm|cool state=live|loading|gaps|offline|error|calm|cool|words    calm: no monsoon surge
+    &state=live|loading|gaps|offline|error|calm|cool state=live|loading|gaps|offline|error|calm|cool|words|two|backup    calm: no monsoon surge
   "cool" flips the sign of the readings; it is a layout test, not data.
   The app's own saved language and readings are not touched.
 -->
@@ -29,7 +29,7 @@
 var Q = new URLSearchParams(location.search), get = function(k, d, ok){ var v = Q.get(k); return ok.indexOf(v) < 0 ? d : v; };
 var LANG = get('lang', 'zh', ['zh','en','ms']), SHOW = get('show', 'cards', ['cards','guide','sharemenu','share','shot','map']);
 var SIZE = get('size', 'm', ['m','l','xl']);
-var STATE = get('state', 'live', ['live','loading','gaps','offline','error','calm','cool','words']);
+var STATE = get('state', 'live', ['live','loading','gaps','offline','error','calm','cool','words','two','backup']);
 var WIDTHS = (Q.get('w') || '320,352,390,430').split(',').map(Number).filter(function(n){ return n >= 200 && n <= 1200; });
 
 // Runs inside the app's frame before the app's own script.
@@ -43,10 +43,14 @@ function stage(lang, state, size){
     u = String(u);
     if (state === 'loading') return new Promise(function(){});
     if (state === 'offline' || state === 'error') return Promise.reject(new TypeError('Failed to fetch'));
-    if (state === 'gaps' && /feed=(mjo|outlook|dmimon)|wind\.json|open-meteo|dmi\.json/.test(u)) return Promise.reject(new TypeError('Failed to fetch'));
-    if (state === 'words' && /feed=outlook/.test(u)) return real(u, o).then(function(r){ return r.json(); }).then(function(j){ // a wording the app cannot translate
+    if (state === 'gaps' && /feed=(mjo|outlook|dmimon)|(wind|outlook)\.json|open-meteo|dmi\.json/.test(u)) return Promise.reject(new TypeError('Failed to fetch'));
+    if (state === 'words' && /data\/outlook\.json/.test(u)) return real(u, o).then(function(r){ return r.json(); }).then(function(j){ // a wording the app cannot translate
       j.status = 'Final La Niña Advisory / El Niño Watch';
-      j.synopsis = 'ENSO-neutral is most likely through the late Northern Hemisphere summer 2025 (56% chance in August-October). Thereafter, a brief period of La Niña conditions is favored in the fall and early winter 2025-26 before reverting to ENSO-neutral.'; return new Response(JSON.stringify(j)); });
+      j.synopsis = 'Though La Niña is favored to continue, the odds for La Niña decrease into the late Northern Hemisphere summer (58% chance in August-October 2022) before slightly increasing through the Northern Hemisphere fall and early winter 2022 (61% chance).'; return new Response(JSON.stringify(j)); });
+    if (state === 'two' && /data\/outlook\.json/.test(u)) return real(u, o).then(function(r){ return r.json(); }).then(function(j){ // two sentences, April 2026
+      j.status = 'Final La Niña Advisory / El Niño Watch';
+      j.synopsis = 'ENSO-neutral conditions are present and are favored through April-June 2026 (80% chance). In May-July 2026, El Niño is likely to emerge (61% chance) and persist through at least the end of 2026.'; return new Response(JSON.stringify(j)); });
+    if (state === 'backup' && /data\/outlook\.json/.test(u)) return Promise.reject(new TypeError('Failed to fetch'));
     if (state === 'calm' && /wind\.json/.test(u)) return real(u, o).then(function(r){ return r.json(); }).then(function(j){
       j.points.forEach(function(p){ p.speed = p.speed.map(function(v){ return v / 4; }); }); return new Response(JSON.stringify(j)); });
     if (state === 'cool' && /feed=(roni|weekly)/.test(u)) return real(u, o).then(function(r){ return r.text(); }).then(function(t){
