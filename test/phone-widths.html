@@ -58,7 +58,7 @@ function check(win, width){
     var w = d.createTreeWalker(root, 4), n, r = d.createRange();
     while ((n = w.nextNode())){
       if (!n.data.trim()) continue;
-      var box = n.parentElement.closest('.box,.btn,.mapbtn,.nreg,.wheel,.mapwrap,.card,.help-panel,.share-panel,.nmapfull,header').getBoundingClientRect();
+      var box = n.parentElement.closest('.box,.btn,.mapbtn,.nreg,.wheel,.mapwrap,.card,.help-panel,.share-panel,.nmapfull,header,body').getBoundingClientRect();
       r.selectNodeContents(n);
       Array.prototype.forEach.call(r.getClientRects(), function(q){
         if (q.width && (q.right > Math.min(box.right, width) + 1 || q.left < box.left - 1)) bad.push('"' + n.data.trim().slice(0, 30) + '" out by ' + Math.round(Math.max(q.right - box.right, box.left - q.left)));
@@ -77,7 +77,7 @@ function check(win, width){
 function one(html, width){
   var f = document.createElement('iframe'); f.width = width; f.height = 844; f.title = width + ' px';
   document.getElementById('frames').appendChild(f);
-  return new Promise(function(done){
+  return new Promise(function(done, fail){
     f.onload = function(){
       var win = f.contentWindow, d = win.document, tries = 0;
       (function ready(){
@@ -98,7 +98,7 @@ function one(html, width){
             if (SHOW === 'guide') f.height = body.scrollHeight + 120, body.parentNode.style.maxHeight = 'none';
             done(width + ' px: ' + (bad.length ? bad.length + ' problem(s)\n   ' + bad.join('\n   ') : 'ok') + extra);
           });
-        });
+        }).catch(fail);
       })();
     };
     f.srcdoc = html;
@@ -107,7 +107,8 @@ function one(html, width){
 fetch('../index.html?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
   var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ');<\/script>');
   return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
-}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE].join(', ') + '\n' + lines.join('\n'); });
+}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE].join(', ') + '\n' + lines.join('\n'); })
+  .catch(function(e){ document.getElementById('report').textContent = 'finished with an error: ' + e; });
 </script>
 </body>
 </html>
