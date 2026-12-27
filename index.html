@@ -52,26 +52,29 @@ try { var fs0 = localStorage.getItem('enso-textsize');
     padding:var(--pad);
     padding-top:calc(var(--pad) + env(safe-area-inset-top));
   }
-  /* One row: title, guide, text size, language. The buttons keep one size, and
+  /* One row: title, text size, language, share. The buttons keep one size, and
      the title grows with Aa only while it still fits on its line: --hb is what
      the padding, gap and buttons take, --te how many em wide the title is. */
-  .htop{display:flex;justify-content:space-between;align-items:center;gap:8px;--hb:164px;--te:9.4}
+  .htop{display:flex;justify-content:space-between;align-items:center;gap:8px;--hb:172px;--te:9.4}
   html[lang=en] .htop,html[lang=ms] .htop{--te:8.2}
   h1{font-size:min(var(--fs-title),calc((100vw - var(--hb))/var(--te)));margin:0;font-weight:700;
     line-height:1.4;white-space:nowrap}
-  @media (max-width:340px){header{padding-left:12px;padding-right:12px} .htop{--hb:156px}}
-  .sub{font-size:var(--fs-small);line-height:1.4;margin-top:2px}
-  .hbtns{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  @media (max-width:340px){header{padding-left:12px;padding-right:12px} .htop{--hb:164px}}
+  /* The guide explains the numbers, so its button ends the line that names them. */
+  .hsub{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+  .sub{font-size:var(--fs-small);line-height:1.4}
+  .hbtns{display:flex;align-items:center;gap:5px;flex-shrink:0}
   .infobtn{
-    background:none;border:none;padding:9px 6px;margin:0 -6px;color:#fff;
+    background:none;border:none;padding:4px 8px 14px;margin:-3px 0 -14px;color:#fff;flex-shrink:0;
     cursor:pointer;display:flex;align-items:center;line-height:0;
   }
   .infobtn:active{opacity:.6}
   .langbtn{
     background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
-    color:#fff;border-radius:8px;padding:0 7px;min-width:38px;height:40px;
+    color:#fff;border-radius:8px;padding:0 5px;min-width:38px;height:40px;
     font-size:16px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex-shrink:0;
   }
+  .iconbtn{display:inline-flex;align-items:center;justify-content:center}
   main{padding:var(--gap);max-width:560px;margin:0 auto}
 
   /* ---- The card ---- */
@@ -416,14 +419,19 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   <div class="htop">
     <h1 id="t-title">厄尔尼诺/拉尼娜监测</h1>
     <div class="hbtns">
-      <button class="infobtn" id="infobtn" onclick="openHelp()" aria-label="info">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/></svg>
-      </button>
       <button class="langbtn" id="sizebtn" onclick="toggleTextSize()">Aa</button>
       <button class="langbtn" id="langbtn" onclick="toggleLang()">中文</button>
+      <button class="langbtn iconbtn" id="sharebtn" onclick="openShare()" aria-haspopup="dialog" aria-label="分享">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      </button>
     </div>
   </div>
-  <div class="sub" id="t-sub">RONI 指数 · 厄尔尼诺与拉尼娜</div>
+  <div class="hsub">
+    <div class="sub" id="t-sub">RONI 指数 · 厄尔尼诺与拉尼娜</div>
+    <button class="infobtn" id="infobtn" onclick="openHelp()" aria-label="info">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+    </button>
+  </div>
 </header>
 
 <main id="app">
@@ -1992,6 +2000,9 @@ var T = {
   verystrong: {zh:'极强', en:'Very strong', ms:'Sangat kuat'},
   refresh:    {zh:'刷新数据', en:'Refresh data', ms:'Muat semula data'},
   shareBtn:   {zh:'分享到 WhatsApp', en:'Share to WhatsApp', ms:'Kongsi ke WhatsApp'},
+  shareTitle: {zh:'分享', en:'Share', ms:'Kongsi'},
+  shareText:  {zh:'用 WhatsApp 分享文字摘要', en:'Share a text summary on WhatsApp', ms:'Kongsi ringkasan teks di WhatsApp'},
+  shareNotYet:{zh:'数据还没载入，暂时没有内容可以分享。', en:'The readings have not loaded yet, so there is nothing to share.', ms:'Data belum dimuatkan, jadi belum ada apa-apa untuk dikongsi.'},
   shotBtn:    {zh:'分享图片（海域地图 · IOD · MJO）', en:'Share as image (map · IOD · MJO)', ms:'Kongsi sebagai gambar (peta · IOD · MJO)'},
   shotTitle:  {zh:'分享图片', en:'Share images', ms:'Kongsi gambar'},
   shotMaking: {zh:'正在生成图片…', en:'Making the images…', ms:'Sedang menghasilkan gambar…'},
@@ -3804,8 +3815,6 @@ function render(roni, weekly, cachedAt, iod, out, ownOnly){
   +'</div>'
 
   +'<button class="btn ghost" onclick="load()">'+tr('refresh')+'</button>'
-  +'<button class="btn wabtn" onclick="shareWA()" aria-label="WhatsApp">'+waIcon()+'</button>'
-  +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
   +'<div class="swver">'+tr('swBuild')+' <span id="swver">'+(SW_RUNNING || '\u2026')+'</span></div>';
 
   if (ownOnly){
@@ -3860,6 +3869,7 @@ function applyLang(){
   document.getElementById('langbtn').textContent = LANG_LBL[LANG];
   document.getElementById('t-title').textContent = tr('title');
   document.getElementById('t-sub').textContent = tr('sub');
+  document.getElementById('sharebtn').setAttribute('aria-label', tr('shareTitle'));
   applyTextSize();
 }
 // Compose a bilingual-aware WhatsApp snapshot of all five signals from
@@ -3917,6 +3927,20 @@ function waIcon(){
 // Open the share preview: the composed text in an editable box, with Send and
 // Cancel. The user can adjust the message before it goes to WhatsApp, or back
 // out entirely — nothing is sent until they confirm.
+// Share in the header: the one place to share from. Text or picture, both built
+// from the readings on screen, so there is nothing to offer until they load.
+function openShare(){
+  var ready = !!HELP_STATE, ov = document.getElementById('shareoverlay');
+  ov.innerHTML = '<div class="share-panel" role="dialog" aria-modal="true" onclick="event.stopPropagation()">'
+    +'<div class="share-head">'+tr('shareTitle')+'</div>'
+    +(ready
+      ? '<button class="btn wabtn" onclick="shareWA()">'+waIcon()+'<span>'+tr('shareText')+'</span></button>'
+        +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
+      : '<div class="shot-msg">'+tr('shareNotYet')+'</div>')
+    +'<button class="btn ghost" onclick="shareCancel()">'+tr('shareCancel')+'</button>'
+  +'</div>';
+  ov.classList.add('show');
+}
 function shareWA(){
   var txt = buildShareText();
   if (!txt) return;

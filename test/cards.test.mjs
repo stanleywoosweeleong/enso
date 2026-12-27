@@ -67,13 +67,27 @@ t('text sizes are set in one place', () => {
   assert.doesNotMatch(HTML.slice(HTML.indexOf('</style>')), /style="[^"]*font-size/);
 });
 
+for (const lang of ['zh', 'en', 'ms']) t(`Share in the header is the one way to share: ${lang}`, async (ctx) => {
+  const w = await open(ctx, lang), d = w.document, ov = d.getElementById('shareoverlay'), press = () => d.getElementById('sharebtn').click();
+  assert.equal(d.getElementById('sharebtn').getAttribute('aria-label'), { zh: '分享', en: 'Share', ms: 'Kongsi' }[lang]);
+  assert.equal(d.querySelectorAll('#app .wabtn, #app .imgbtn').length, 0, 'no second set at the foot of the page');
+  press(); assert.ok(ov.classList.contains('show'));
+  const [text, picture, cancel] = ov.querySelectorAll('button'); assert.equal(ov.querySelectorAll('button').length, 3);
+  cancel.click(); assert.ok(!ov.classList.contains('show'));
+  press(); ov.querySelector('.wabtn').click(); assert.ok(d.getElementById('sharetxt').value.includes('RONI'));
+  w.shareCancel(); let made = 0; w.shareImages = () => made++; press(); ov.querySelector('.imgbtn').click(); assert.equal(made, 1);
+  const none = await open(ctx, lang, { roni: '', weekly: '' }), o2 = none.document.getElementById('shareoverlay');
+  none.document.getElementById('sharebtn').click();
+  assert.equal(o2.querySelectorAll('button').length, 1); assert.ok(o2.textContent.includes(none.tr('shareNotYet')));
+});
+
 // ---- Aa: three text sizes ----
 const NAME = { zh: ['字号：标准', '字号：大', '字号：特大'], en: ['Text size: standard', 'Text size: large', 'Text size: extra large'], ms: ['Saiz teks: biasa', 'Saiz teks: besar', 'Saiz teks: sangat besar'] };
 for (const lang of ['zh', 'en', 'ms']) t(`Aa steps through three sizes, names itself and is remembered: ${lang}`, async (ctx) => {
   const w = await open(ctx, lang), d = w.document, b = d.getElementById('sizebtn'), html = d.documentElement;
   assert.equal(b.textContent, 'Aa'); assert.equal(d.getElementById('langbtn').textContent, { zh: '中文', en: 'EN', ms: 'BM' }[lang]);
   const row = [...d.querySelector('.htop').querySelectorAll('h1,button')].map((x) => x.id);
-  assert.deepEqual(row, ['t-title', 'infobtn', 'sizebtn', 'langbtn'], 'all on the title\'s row');
+  assert.deepEqual(row, ['t-title', 'sizebtn', 'langbtn', 'sharebtn'], 'all on the title\'s row');
   const seen = [[html.className, b.getAttribute('aria-label')]];
   for (const saved of ['l', 'xl', 'm']){ b.click(); assert.equal(w.localStorage.getItem('enso-textsize'), saved); seen.push([html.className, b.getAttribute('aria-label')]); }
   assert.deepEqual(seen, [['', NAME[lang][0]], ['fs-l', NAME[lang][1]], ['fs-xl', NAME[lang][2]], ['', NAME[lang][0]]]);

@@ -10,7 +10,7 @@
   lists any text that runs out of its card, box, button or screen.
     ?lang=zh|en|ms   &w=320,352,390,430
     &size=m|l|xl     the Aa button's three sizes
-    &show=cards|guide|share|shot|map    which screen
+    &show=cards|guide|sharemenu|share|shot|map    which screen
     &state=live|loading|gaps|offline|error|calm|cool    calm: no monsoon surge
   "cool" flips the sign of the readings; it is a layout test, not data.
   The app's own saved language and readings are not touched.
@@ -27,7 +27,7 @@
 <div id="frames"></div>
 <script>
 var Q = new URLSearchParams(location.search), get = function(k, d, ok){ var v = Q.get(k); return ok.indexOf(v) < 0 ? d : v; };
-var LANG = get('lang', 'zh', ['zh','en','ms']), SHOW = get('show', 'cards', ['cards','guide','share','shot','map']);
+var LANG = get('lang', 'zh', ['zh','en','ms']), SHOW = get('show', 'cards', ['cards','guide','sharemenu','share','shot','map']);
 var SIZE = get('size', 'm', ['m','l','xl']);
 var STATE = get('state', 'live', ['live','loading','gaps','offline','error','calm','cool']);
 var WIDTHS = (Q.get('w') || '320,352,390,430').split(',').map(Number).filter(function(n){ return n >= 200 && n <= 1200; });
@@ -97,6 +97,7 @@ function one(html, width){
         if (!ok && tries++ < 300) return setTimeout(ready, 100);
         wait(1500).then(function(){
           if (SHOW === 'guide') win.openHelp();
+          if (SHOW === 'sharemenu') d.getElementById('sharebtn').click();
           if (SHOW === 'share') win.shareWA();
           if (SHOW === 'shot') win.shareImages();
           if (SHOW === 'map'){ win.NinoMap.openFull('card'); return wait(400).then(function(){ win.NinoMap.SST.show('sst'); return wait(6000); }); }
