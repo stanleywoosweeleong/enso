@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0c4a6e">
 <title>ENSO Monitor · 厄尔尼诺/拉尼娜监测</title>
+<meta name="description" content="El Niño and La Niña for Malaysian orchards: NOAA's RONI and Niño 3.4, the Indian Ocean Dipole, the MJO and monsoon surges, with farm advice. 中文, English and Malay. By Woo Brothers.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stanleywoosweeleong.github.io/enso/">
+<meta property="og:site_name" content="ENSO Monitor">
+<meta property="og:title" content="ENSO Monitor · 厄尔尼诺/拉尼娜监测 · Pemantau ENSO">
+<meta property="og:description" content="Will it be dry or wet? El Niño, La Niña and monsoon surges for Malaysian orchards. 中文 / English / Malay. Free, by Woo Brothers.">
+<meta property="og:image" content="https://stanleywoosweeleong.github.io/enso/enso-og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <!-- iOS: uses its own apple-touch-icon (ignores manifest icons) -->
@@ -235,20 +245,39 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .ninomap text{font-size:calc(var(--s)*min(var(--k),var(--m)))}
   .help .helpsrc{padding-top:var(--gap);border-top:1px solid var(--line)}
   .help .helpsrc a{color:#0e7490;text-decoration:none}
-  .help .qrbox{text-align:center;padding-top:var(--gap);border-top:1px solid var(--line)}
-  .help .qrtitle{font-weight:700;color:#0c4a6e;margin-bottom:10px}
-  .help .qrframe{display:inline-block;background:#fff;padding:10px;border-radius:var(--r-box);
-    border:1px solid var(--line);width:160px;height:160px}
-  .help .qrimg{display:block;width:100%;height:100%}
-  .help .qrlink{display:block;margin-top:10px;color:#0e7490;text-decoration:none;
-    overflow-wrap:anywhere}
   .share-panel{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;
     max-height:92vh;overflow-y:auto;
     padding:var(--pad) var(--pad) calc(var(--pad) + env(safe-area-inset-bottom,0px))}
   .share-head{font-size:var(--fs-title);font-weight:700;line-height:1.4;margin:0 0 10px;color:var(--ink)}
+  /* The share box (Woo Brothers standard): QR code, Woo Brothers, the message,
+     then the buttons, which stay in sight while the message scrolls. */
+  .sharebox{position:relative;padding-bottom:0;text-align:center}
+  .sharebox h2{margin:4px 48px 12px;font-size:var(--fs-title);line-height:1.4;color:var(--ink)}
+  .sharebox .help-x{position:absolute;top:12px;right:12px}
+  .qr-box{width:min(180px,48vw);margin:0 auto;padding:4px;background:#fff;
+    border:1px solid var(--line);border-radius:var(--r-box)}
+  .qr-box svg{display:block;width:100%;height:auto}
+  .share-hint{margin:8px 0 0;text-wrap:balance}
+  /* The name and address never break: they shrink instead when Aa is large. */
+  .wb-row{margin:6px 0 0;line-height:1.5}
+  .wb-row span{white-space:nowrap}
+  .wb-link{white-space:nowrap;font-weight:700;color:var(--accent);
+    font-size:min(var(--fs-text),calc((100vw - 2*var(--pad))/16.5))}
+  .share-lbl{display:block;margin:var(--gap) 0 6px;text-align:left;font-weight:700;color:var(--ink)}
+  .share-btns{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;margin:0 calc(-1*var(--pad));background:var(--card);border-top:1px solid var(--line);
+    padding:var(--gap) var(--pad) calc(var(--gap) + env(safe-area-inset-bottom,0px))}
+  .share-btns .btn{margin:0;text-decoration:none;padding:6px 8px}
+  .share-btns .btn[hidden]{display:none}
+  .share-btns .btn.wide,.share-btns #shareCopy:has(+ [hidden]){grid-column:1/-1}
+  .share-status{grid-column:1/-1;margin:0;font-weight:600;color:#166534}
+  .share-status:empty{display:none}
+  .share-status.err{color:#b91c1c}
+  @media (max-height:560px){.share-btns{position:static}}
   .share-edit{display:block;width:100%;font:inherit;line-height:1.5;
     color:var(--ink);background:var(--neutral-bg);border:1px solid var(--line);
-    border-radius:var(--r-box);padding:10px 12px;resize:vertical;min-height:150px}
+    border-radius:var(--r-box);padding:10px 12px;resize:none;overflow:hidden;
+    margin:0 0 var(--gap)}
   .share-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:var(--gap)}
   .share-actions .btn{flex:1 1 auto;width:auto;margin:0}
   .shot-one{max-height:52vh;overflow:auto;border:1px solid var(--line);
@@ -387,8 +416,8 @@ try { var fs0 = localStorage.getItem('enso-textsize');
     border-radius:var(--r-box);padding:9px 14px;font-size:var(--fs-text);font-weight:700;
     line-height:1.35;cursor:pointer;margin-top:8px}
   .btn.ghost{background:#f1f5f9;color:var(--ink);border-color:var(--line)}
-  .btn.wabtn{background:#25D366}
-  .btn.wabtn:active{background:#1eb857}
+  .btn.wabtn{background:#1f7a46}
+  .btn.wabtn:active{background:#196339}
   .btn.imgbtn{background:#0c4a6e}
   .btn.imgbtn:active{background:#083a57}
   .boot{position:fixed;inset:0;background:linear-gradient(135deg,#0c4a6e,#0e7490);
@@ -469,6 +498,27 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   </div>
 </div>
 
+<!-- Share box (Woo Brothers standard). The QR code is drawn here, so it works offline;
+     the Woo Brothers link is in the page itself, so search engines see it. -->
+<div class="help-overlay" id="sharedlg" onclick="closeShare()">
+  <div class="share-panel sharebox" role="dialog" aria-modal="true" aria-labelledby="t-sbTitle" onclick="event.stopPropagation()">
+    <button class="help-x" onclick="closeShare()" aria-label="close">✕</button>
+    <h2 id="t-sbTitle">分享这个软件</h2>
+    <div class="qr-box"><svg class="qr" viewBox="0 0 41 41" role="img" aria-label="QR code: https://stanleywoosweeleong.github.io/enso/" shape-rendering="crispEdges"><rect width="41" height="41" fill="#fff"/><path d="M4 4h7v1h-7zM14 4h1v1h-1zM16 4h1v1h-1zM21 4h4v1h-4zM27 4h1v1h-1zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM17 5h1v1h-1zM19 5h2v1h-2zM22 5h1v1h-1zM25 5h3v1h-3zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM15 6h2v1h-2zM19 6h1v1h-1zM21 6h1v1h-1zM23 6h2v1h-2zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM14 7h3v1h-3zM18 7h1v1h-1zM27 7h2v1h-2zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM14 8h2v1h-2zM17 8h1v1h-1zM21 8h1v1h-1zM24 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h2v1h-2zM18 9h1v1h-1zM20 9h1v1h-1zM22 9h2v1h-2zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM13 11h1v1h-1zM15 11h3v1h-3zM20 11h3v1h-3zM24 11h1v1h-1zM26 11h2v1h-2zM5 12h3v1h-3zM9 12h2v1h-2zM13 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM21 12h3v1h-3zM25 12h1v1h-1zM27 12h1v1h-1zM34 12h2v1h-2zM5 13h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1zM13 13h3v1h-3zM17 13h4v1h-4zM22 13h3v1h-3zM26 13h2v1h-2zM30 13h2v1h-2zM33 13h2v1h-2zM36 13h1v1h-1zM4 14h3v1h-3zM8 14h4v1h-4zM14 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM25 14h3v1h-3zM29 14h5v1h-5zM35 14h2v1h-2zM4 15h2v1h-2zM7 15h2v1h-2zM12 15h1v1h-1zM15 15h3v1h-3zM22 15h1v1h-1zM24 15h1v1h-1zM27 15h3v1h-3zM31 15h1v1h-1zM33 15h1v1h-1zM36 15h1v1h-1zM5 16h1v1h-1zM8 16h4v1h-4zM16 16h1v1h-1zM19 16h2v1h-2zM22 16h1v1h-1zM26 16h4v1h-4zM32 16h2v1h-2zM35 16h2v1h-2zM4 17h4v1h-4zM11 17h2v1h-2zM14 17h1v1h-1zM16 17h5v1h-5zM22 17h1v1h-1zM24 17h2v1h-2zM28 17h1v1h-1zM31 17h1v1h-1zM34 17h2v1h-2zM5 18h2v1h-2zM8 18h1v1h-1zM10 18h1v1h-1zM14 18h3v1h-3zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h3v1h-3zM26 18h1v1h-1zM30 18h3v1h-3zM34 18h1v1h-1zM11 19h5v1h-5zM20 19h2v1h-2zM23 19h5v1h-5zM29 19h6v1h-6zM6 20h1v1h-1zM9 20h5v1h-5zM16 20h3v1h-3zM23 20h1v1h-1zM25 20h2v1h-2zM29 20h2v1h-2zM32 20h3v1h-3zM13 21h4v1h-4zM18 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM24 21h1v1h-1zM27 21h2v1h-2zM30 21h1v1h-1zM32 21h2v1h-2zM35 21h2v1h-2zM5 22h1v1h-1zM7 22h2v1h-2zM10 22h1v1h-1zM12 22h2v1h-2zM15 22h2v1h-2zM18 22h2v1h-2zM21 22h1v1h-1zM24 22h3v1h-3zM30 22h3v1h-3zM34 22h2v1h-2zM7 23h3v1h-3zM12 23h1v1h-1zM14 23h1v1h-1zM16 23h1v1h-1zM21 23h1v1h-1zM23 23h2v1h-2zM26 23h2v1h-2zM30 23h1v1h-1zM32 23h1v1h-1zM35 23h2v1h-2zM6 24h2v1h-2zM10 24h2v1h-2zM13 24h1v1h-1zM15 24h5v1h-5zM22 24h2v1h-2zM25 24h1v1h-1zM33 24h2v1h-2zM4 25h3v1h-3zM8 25h2v1h-2zM11 25h4v1h-4zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h1v1h-1zM25 25h1v1h-1zM27 25h4v1h-4zM33 25h2v1h-2zM36 25h1v1h-1zM6 26h2v1h-2zM10 26h3v1h-3zM15 26h1v1h-1zM18 26h3v1h-3zM22 26h1v1h-1zM25 26h3v1h-3zM30 26h3v1h-3zM34 26h3v1h-3zM5 27h2v1h-2zM8 27h2v1h-2zM11 27h5v1h-5zM18 27h1v1h-1zM21 27h2v1h-2zM24 27h1v1h-1zM27 27h1v1h-1zM30 27h3v1h-3zM36 27h1v1h-1zM4 28h1v1h-1zM10 28h1v1h-1zM12 28h2v1h-2zM15 28h2v1h-2zM18 28h1v1h-1zM20 28h5v1h-5zM26 28h1v1h-1zM28 28h5v1h-5zM36 28h1v1h-1zM12 29h1v1h-1zM14 29h1v1h-1zM17 29h2v1h-2zM20 29h1v1h-1zM22 29h2v1h-2zM25 29h1v1h-1zM27 29h2v1h-2zM32 29h2v1h-2zM4 30h7v1h-7zM13 30h1v1h-1zM17 30h1v1h-1zM21 30h1v1h-1zM23 30h3v1h-3zM27 30h2v1h-2zM30 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h3v1h-3zM18 31h1v1h-1zM21 31h5v1h-5zM27 31h2v1h-2zM32 31h3v1h-3zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM13 32h9v1h-9zM23 32h10v1h-10zM34 32h2v1h-2zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM14 33h1v1h-1zM17 33h4v1h-4zM22 33h1v1h-1zM24 33h2v1h-2zM31 33h1v1h-1zM33 33h4v1h-4zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h2v1h-2zM15 34h1v1h-1zM17 34h1v1h-1zM21 34h2v1h-2zM24 34h1v1h-1zM26 34h6v1h-6zM4 35h1v1h-1zM10 35h1v1h-1zM12 35h1v1h-1zM15 35h1v1h-1zM19 35h2v1h-2zM22 35h3v1h-3zM26 35h7v1h-7zM36 35h1v1h-1zM4 36h7v1h-7zM14 36h1v1h-1zM18 36h2v1h-2zM22 36h2v1h-2zM25 36h1v1h-1zM27 36h1v1h-1zM32 36h1v1h-1zM34 36h1v1h-1z" fill="#000"/></svg></div>
+    <p class="share-hint" id="t-sbHint">用手机相机扫描这个二维码，就能打开软件。</p>
+    <p class="wb-row"><span id="t-sbMore">更多软件：</span> <a class="wb-link" href="https://woobrothers.my/" target="_blank" rel="noopener" translate="no">Woo Brothers · woobrothers.my</a></p>
+    <label class="share-lbl" id="t-sbMsg" for="sharetxt">要发送的文字（可以修改）</label>
+    <textarea id="sharetxt" class="share-edit" rows="3" oninput="shareSync()"></textarea>
+    <div class="share-btns">
+      <a class="btn wabtn wide" id="shareWa" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#1f7a46" d="M9.3 7.4c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.3.1.5-.1.7l-.5.6c-.1.2-.2.4 0 .7.6 1 1.5 1.9 2.6 2.4.3.2.5.1.7-.1l.5-.5c.2-.2.4-.3.7-.2l1.9.9c.4.2.4.4.4.6 0 .3 0 .8-.4 1.2-.4.4-1.3.9-2.2.7-1.7-.4-3.5-1.6-4.9-3.2-1-1.2-1.6-2.6-1.5-3.8 0-.8.2-1.5.3-1.9z"/></svg><span id="t-sbWa">用 WhatsApp 分享</span></a>
+      <button class="btn imgbtn wide" id="sharePic" onclick="closeShare();shareImages()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><span id="t-sbPic">分享今日图片</span></button>
+      <button class="btn ghost" id="shareCopy" onclick="shareCopy()"><span id="t-sbCopy">复制链接</span></button>
+      <button class="btn ghost" id="shareMore" onclick="shareMore()" hidden><span id="t-sbNative">更多…</span></button>
+      <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<!-- The picture's own sheet: making it, then save or send. -->
 <div class="help-overlay" id="shareoverlay" onclick="shareCancel()"></div>
 
 <script>
@@ -1988,8 +2038,6 @@ var T = {
                en:'🙏 This IOD feature came from a question by fellow grower Wei Jian, who noticed that negative IOD often brings morning rain here and affects fieldwork. Thank you for the valuable feedback that made this tool better for everyone.',
                ms:'🙏 Ciri IOD ini datang daripada soalan rakan pekebun Wei Jian, yang perasan IOD negatif sering membawa hujan pagi di sini dan menjejaskan kerja ladang. Terima kasih atas maklum balas berharga yang menjadikan alat ini lebih baik untuk semua.'},
   srcTitle:   {zh:'数据来源', en:'Data sources', ms:'Sumber data'},
-  qrTitle:    {zh:'扫码打开这个软件', en:'Scan to open this app', ms:'Imbas untuk membuka aplikasi ini'},
-  qrHint:     {zh:'用手机相机扫描，分享给其他农友', en:'Scan with your phone camera — share with other farmers', ms:'Imbas dengan kamera telefon — kongsi dengan pekebun lain'},
   staleWarn:  {zh:'⚠️ 数据可能过期', en:'⚠️ Data looks old', ms:'⚠️ Data nampak lama'},
   offlineCache:{zh:'📴 离线模式 · 显示缓存数据', en:'📴 Offline · showing cached data', ms:'📴 Luar talian · memaparkan data simpanan'},
   cachedAt:   {zh:'数据缓存于', en:'Data cached', ms:'Data disimpan'},
@@ -2016,10 +2064,19 @@ var T = {
   strong:     {zh:'强', en:'Strong', ms:'Kuat'},
   verystrong: {zh:'极强', en:'Very strong', ms:'Sangat kuat'},
   refresh:    {zh:'刷新数据', en:'Refresh data', ms:'Muat semula data'},
-  shareBtn:   {zh:'分享到 WhatsApp', en:'Share to WhatsApp', ms:'Kongsi ke WhatsApp'},
   shareTitle: {zh:'分享', en:'Share', ms:'Kongsi'},
-  shareText:  {zh:'用 WhatsApp 分享文字摘要', en:'Share a text summary on WhatsApp', ms:'Kongsi ringkasan teks di WhatsApp'},
-  shotBtn:    {zh:'分享图片（海域地图 · IOD · MJO）', en:'Share as image (map · IOD · MJO)', ms:'Kongsi sebagai gambar (peta · IOD · MJO)'},
+  // The share box (Woo Brothers standard, the wording of the sibling apps).
+  sbTitle:    {zh:'分享这个软件', en:'Share this app', ms:'Kongsi aplikasi ini'},
+  sbHint:     {zh:'用手机相机扫描这个二维码，就能打开软件。', en:'Scan this code with a phone camera to open the app.', ms:'Imbas kod ini dengan kamera telefon untuk membuka aplikasi.'},
+  sbMore:     {zh:'更多软件：', en:'More apps:', ms:'Aplikasi lain:'},
+  sbMsg:      {zh:'要发送的文字（可以修改）', en:'Message to send (you can edit it)', ms:'Mesej untuk dihantar (boleh diubah)'},
+  sbWa:       {zh:'用 WhatsApp 分享', en:'Share on WhatsApp', ms:'Kongsi di WhatsApp'},
+  sbPic:      {zh:'分享今日图片', en:'Share today\u2019s picture', ms:'Kongsi gambar hari ini'},
+  sbCopy:     {zh:'复制链接', en:'Copy link', ms:'Salin pautan'},
+  sbNative:   {zh:'更多…', en:'More…', ms:'Lagi…'},
+  sbCopied:   {zh:'链接已复制。', en:'Link copied.', ms:'Pautan disalin.'},
+  sbCopyFail: {zh:'无法复制。请长按文字框里的链接来复制。', en:'Could not copy. Press and hold the link in the box to copy it.', ms:'Tidak dapat menyalin. Tekan lama pautan dalam kotak untuk menyalinnya.'},
+  sbPlain:    {zh:'厄尔尼诺/拉尼娜监测：看厄尔尼诺、拉尼娜和季风涌对马来西亚果园的影响。免费使用：', en:'ENSO Monitor: what El Niño, La Niña and monsoon surges mean for Malaysian orchards. Free:', ms:'Pemantau ENSO: kesan El Niño, La Niña dan luruan monsun kepada kebun di Malaysia. Percuma:'},
   shotTitle:  {zh:'分享图片', en:'Share images', ms:'Kongsi gambar'},
   shotMaking: {zh:'正在生成图片…', en:'Making the images…', ms:'Sedang menghasilkan gambar…'},
   shotShare:  {zh:'分享', en:'Share', ms:'Kongsi'},
@@ -2037,8 +2094,6 @@ var T = {
   shotDataDate:{zh:'数据日期', en:'Data date', ms:'Tarikh data'},
   shotNinoNote:{zh:'橙框 Niño 3.4 是判断厄尔尼诺／拉尼娜的主指标。红 = 偏暖，蓝 = 偏冷（°C 距平）。', en:'The orange-framed Niño 3.4 is the main El Niño / La Niña index. Red = warmer, blue = cooler than normal (°C).', ms:'Niño 3.4 berbingkai jingga ialah indeks utama El Niño / La Niña. Merah = lebih panas, biru = lebih sejuk daripada biasa (°C).'},
   shotMjoLbl: {zh:'位相 {p} · 振幅 {a}', en:'Phase {p} · amplitude {a}', ms:'Fasa {p} · amplitud {a}'},
-  sharePrevTitle:{zh:'预览与编辑 — 发送前可修改', en:'Preview & edit — adjust before sending', ms:'Pratonton & sunting — ubah sebelum dihantar'},
-  shareSend:  {zh:'发送', en:'Send', ms:'Hantar'},
   shareCancel:{zh:'取消', en:'Cancel', ms:'Batal'},
   outlookLbl: {zh:'NOAA 官方展望', en:'NOAA outlook', ms:'Tinjauan NOAA'},
   outlookNote:{zh:'（NOAA 原文，每月更新）', en:'(NOAA original text, monthly)', ms:'(teks asal NOAA, bulanan)'},
@@ -3111,17 +3166,6 @@ function itczDiagram(){  var t=function(k){return tr(k);};
   svg+='</svg>';
   return svg;
 }
-
-// Matrix baked in as a static SVG path so it works with no network. The URL is
-// fixed, so this never needs regenerating unless the deployment URL changes.
-function qrSvg(){
-  var T = 49;
-  return '<svg viewBox="0 0 '+T+' '+T+'" class="qrimg" role="img" aria-label="QR code">'
-    + '<rect width="'+T+'" height="'+T+'" fill="#ffffff"/>'
-    + '<path d="M8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM34 8h1v1h-1zM35 8h1v1h-1zM36 8h1v1h-1zM37 8h1v1h-1zM38 8h1v1h-1zM39 8h1v1h-1zM40 8h1v1h-1zM8 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM20 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM28 9h1v1h-1zM32 9h1v1h-1zM34 9h1v1h-1zM40 9h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM34 10h1v1h-1zM36 10h1v1h-1zM37 10h1v1h-1zM38 10h1v1h-1zM40 10h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM26 11h1v1h-1zM28 11h1v1h-1zM30 11h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM34 11h1v1h-1zM36 11h1v1h-1zM37 11h1v1h-1zM38 11h1v1h-1zM40 11h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM30 12h1v1h-1zM34 12h1v1h-1zM36 12h1v1h-1zM37 12h1v1h-1zM38 12h1v1h-1zM40 12h1v1h-1zM8 13h1v1h-1zM14 13h1v1h-1zM20 13h1v1h-1zM23 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM34 13h1v1h-1zM40 13h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM35 14h1v1h-1zM36 14h1v1h-1zM37 14h1v1h-1zM38 14h1v1h-1zM39 14h1v1h-1zM40 14h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM30 15h1v1h-1zM31 15h1v1h-1zM8 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM30 16h1v1h-1zM31 16h1v1h-1zM32 16h1v1h-1zM33 16h1v1h-1zM34 16h1v1h-1zM37 16h1v1h-1zM38 16h1v1h-1zM39 16h1v1h-1zM12 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM19 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM31 17h1v1h-1zM36 17h1v1h-1zM37 17h1v1h-1zM38 17h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM32 18h1v1h-1zM33 18h1v1h-1zM36 18h1v1h-1zM38 18h1v1h-1zM39 18h1v1h-1zM8 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM31 19h1v1h-1zM33 19h1v1h-1zM35 19h1v1h-1zM36 19h1v1h-1zM37 19h1v1h-1zM38 19h1v1h-1zM39 19h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM32 20h1v1h-1zM34 20h1v1h-1zM35 20h1v1h-1zM40 20h1v1h-1zM9 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM19 21h1v1h-1zM21 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM34 21h1v1h-1zM35 21h1v1h-1zM38 21h1v1h-1zM39 21h1v1h-1zM40 21h1v1h-1zM9 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM21 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM33 22h1v1h-1zM34 22h1v1h-1zM36 22h1v1h-1zM39 22h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM24 23h1v1h-1zM26 23h1v1h-1zM28 23h1v1h-1zM31 23h1v1h-1zM33 23h1v1h-1zM35 23h1v1h-1zM38 23h1v1h-1zM40 23h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM25 24h1v1h-1zM28 24h1v1h-1zM30 24h1v1h-1zM31 24h1v1h-1zM32 24h1v1h-1zM33 24h1v1h-1zM35 24h1v1h-1zM36 24h1v1h-1zM40 24h1v1h-1zM8 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM23 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM33 25h1v1h-1zM34 25h1v1h-1zM37 25h1v1h-1zM38 25h1v1h-1zM39 25h1v1h-1zM40 25h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM35 26h1v1h-1zM37 26h1v1h-1zM38 26h1v1h-1zM40 26h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM27 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM34 27h1v1h-1zM36 27h1v1h-1zM37 27h1v1h-1zM38 27h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM29 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM35 28h1v1h-1zM36 28h1v1h-1zM37 28h1v1h-1zM40 28h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM10 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM18 29h1v1h-1zM21 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM33 29h1v1h-1zM36 29h1v1h-1zM37 29h1v1h-1zM8 30h1v1h-1zM11 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM16 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM36 30h1v1h-1zM39 30h1v1h-1zM8 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM22 31h1v1h-1zM23 31h1v1h-1zM24 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM30 31h1v1h-1zM31 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM35 31h1v1h-1zM36 31h1v1h-1zM37 31h1v1h-1zM38 31h1v1h-1zM39 31h1v1h-1zM40 31h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM11 32h1v1h-1zM12 32h1v1h-1zM14 32h1v1h-1zM16 32h1v1h-1zM18 32h1v1h-1zM21 32h1v1h-1zM22 32h1v1h-1zM24 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM34 32h1v1h-1zM35 32h1v1h-1zM36 32h1v1h-1zM37 32h1v1h-1zM39 32h1v1h-1zM16 33h1v1h-1zM19 33h1v1h-1zM21 33h1v1h-1zM22 33h1v1h-1zM23 33h1v1h-1zM24 33h1v1h-1zM25 33h1v1h-1zM26 33h1v1h-1zM27 33h1v1h-1zM28 33h1v1h-1zM29 33h1v1h-1zM32 33h1v1h-1zM36 33h1v1h-1zM38 33h1v1h-1zM40 33h1v1h-1zM8 34h1v1h-1zM9 34h1v1h-1zM10 34h1v1h-1zM11 34h1v1h-1zM12 34h1v1h-1zM13 34h1v1h-1zM14 34h1v1h-1zM21 34h1v1h-1zM22 34h1v1h-1zM23 34h1v1h-1zM25 34h1v1h-1zM28 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM38 34h1v1h-1zM39 34h1v1h-1zM8 35h1v1h-1zM14 35h1v1h-1zM17 35h1v1h-1zM18 35h1v1h-1zM21 35h1v1h-1zM22 35h1v1h-1zM23 35h1v1h-1zM25 35h1v1h-1zM26 35h1v1h-1zM27 35h1v1h-1zM29 35h1v1h-1zM30 35h1v1h-1zM31 35h1v1h-1zM32 35h1v1h-1zM36 35h1v1h-1zM37 35h1v1h-1zM38 35h1v1h-1zM40 35h1v1h-1zM8 36h1v1h-1zM10 36h1v1h-1zM11 36h1v1h-1zM12 36h1v1h-1zM14 36h1v1h-1zM18 36h1v1h-1zM20 36h1v1h-1zM21 36h1v1h-1zM22 36h1v1h-1zM24 36h1v1h-1zM27 36h1v1h-1zM28 36h1v1h-1zM29 36h1v1h-1zM30 36h1v1h-1zM32 36h1v1h-1zM33 36h1v1h-1zM34 36h1v1h-1zM35 36h1v1h-1zM36 36h1v1h-1zM37 36h1v1h-1zM39 36h1v1h-1zM8 37h1v1h-1zM10 37h1v1h-1zM11 37h1v1h-1zM12 37h1v1h-1zM14 37h1v1h-1zM17 37h1v1h-1zM20 37h1v1h-1zM21 37h1v1h-1zM25 37h1v1h-1zM26 37h1v1h-1zM29 37h1v1h-1zM32 37h1v1h-1zM33 37h1v1h-1zM35 37h1v1h-1zM36 37h1v1h-1zM40 37h1v1h-1zM8 38h1v1h-1zM10 38h1v1h-1zM11 38h1v1h-1zM12 38h1v1h-1zM14 38h1v1h-1zM17 38h1v1h-1zM18 38h1v1h-1zM21 38h1v1h-1zM22 38h1v1h-1zM23 38h1v1h-1zM27 38h1v1h-1zM32 38h1v1h-1zM35 38h1v1h-1zM36 38h1v1h-1zM38 38h1v1h-1zM39 38h1v1h-1zM40 38h1v1h-1zM8 39h1v1h-1zM14 39h1v1h-1zM17 39h1v1h-1zM30 39h1v1h-1zM35 39h1v1h-1zM36 39h1v1h-1zM37 39h1v1h-1zM38 39h1v1h-1zM8 40h1v1h-1zM9 40h1v1h-1zM10 40h1v1h-1zM11 40h1v1h-1zM12 40h1v1h-1zM13 40h1v1h-1zM14 40h1v1h-1zM16 40h1v1h-1zM17 40h1v1h-1zM19 40h1v1h-1zM20 40h1v1h-1zM22 40h1v1h-1zM23 40h1v1h-1zM25 40h1v1h-1zM30 40h1v1h-1zM31 40h1v1h-1zM32 40h1v1h-1zM33 40h1v1h-1zM34 40h1v1h-1zM35 40h1v1h-1zM39 40h1v1h-1z" fill="#0f172a"/>'
-    + '</svg>';
-}
-
 
 /* ===================== FETCH ===================== */
 function getFeed(name){
@@ -4282,7 +4326,8 @@ function renderError(e){
   document.getElementById('app').innerHTML =
     '<div class="box box-alert"><b>'+tr('errTitle')+'</b><br>'+tr('errBody')
     +'<span class="box-sub staledbg">'+String(e)+'</span></div>'
-    +'<button class="btn" onclick="load()">'+tr('retry')+'</button>';
+    +'<button class="btn" onclick="load()">'+tr('retry')+'</button>'
+    +'<button class="btn ghost" id="sharebtn" onclick="openShare()">'+tr('sbTitle')+'</button>';
 }
 
 /* ===================== TEXT SIZE ===================== */
@@ -4311,6 +4356,8 @@ function applyLang(){
   // Button always shows the language the UI is currently in.
   document.getElementById('langbtn').textContent = LANG_LBL[LANG];
   document.getElementById('t-title').textContent = tr('title');
+  ['sbTitle','sbHint','sbMore','sbMsg','sbWa','sbPic','sbCopy','sbNative'].forEach(function(k){
+    document.getElementById('t-' + k).textContent = tr(k); });
   applyTextSize();
 }
 // Compose a bilingual-aware WhatsApp snapshot of all five signals from
@@ -4358,54 +4405,53 @@ function buildShareText(){
   if (s.verdictSub)  L.push('   '+s.verdictSub);
   return L.join('\n');
 }
-// WhatsApp glyph (white bubble + handset) for the brand-coloured button.
-function waIcon(){
-  return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">'
-    +'<path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/>'
-    +'<path fill="#25D366" d="M9.3 7.4c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.3.1.5-.1.7l-.5.6c-.1.2-.2.4 0 .7.6 1 1.5 1.9 2.6 2.4.3.2.5.1.7-.1l.5-.5c.2-.2.4-.3.7-.2l1.9.9c.4.2.4.4.4.6 0 .3 0 .8-.4 1.2-.4.4-1.3.9-2.2.7-1.7-.4-3.5-1.6-4.9-3.2-1-1.2-1.6-2.6-1.5-3.8 0-.8.2-1.5.3-1.9z"/>'
-  +'</svg>';
-}
-// Open the share preview: the composed text in an editable box, with Send and
-// Cancel. The user can adjust the message before it goes to WhatsApp, or back
-// out entirely — nothing is sent until they confirm.
-// Share at the end of the top card's title: the one place to share from. Text or
-// picture, both built from the readings on screen, so the button comes with them.
+// Share at the end of the top card's title: the one place to share from. It opens
+// the Woo Brothers share box: QR code, the message, WhatsApp, today's picture,
+// Copy link and the phone's own share sheet. The message starts as today's
+// readings and the app's address; what is in the box is what is sent. When the
+// readings could not load, the box still shares the app itself.
+var APP_URL = 'https://stanleywoosweeleong.github.io/enso/';
 function shareButton(){
   return '<button class="cardbtn" id="sharebtn" onclick="openShare()" aria-haspopup="dialog" aria-label="'+tr('shareTitle')+'">'
     +'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>';
 }
 function openShare(){
-  if (!HELP_STATE) return;
-  var ov = document.getElementById('shareoverlay');
-  ov.innerHTML = '<div class="share-panel" role="dialog" aria-modal="true" onclick="event.stopPropagation()">'
-    +'<div class="share-head">'+tr('shareTitle')+'</div>'
-    +'<button class="btn wabtn" onclick="shareWA()">'+waIcon()+'<span>'+tr('shareText')+'</span></button>'
-    +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
-    +'<button class="btn ghost" onclick="shareCancel()">'+tr('shareCancel')+'</button>'
-  +'</div>';
-  ov.classList.add('show');
+  var el = document.getElementById('sharetxt'), dlg = document.getElementById('sharedlg'), native = false;
+  el.value = (buildShareText() || tr('sbPlain')) + '\n' + APP_URL;
+  try { native = !!navigator.share && window.top === window; } catch(e){}
+  document.getElementById('shareMore').hidden = !native;
+  document.getElementById('sharePic').hidden = !HELP_STATE;
+  shareSay('');
+  dlg.classList.add('show');
+  dlg.firstElementChild.scrollTop = 0;
+  shareSync();
 }
-function shareWA(){
-  var txt = buildShareText();
-  if (!txt) return;
-  var ov = document.getElementById('shareoverlay');
-  ov.innerHTML = '<div class="share-panel" onclick="event.stopPropagation()">'
-    +'<div class="share-head">'+tr('sharePrevTitle')+'</div>'
-    +'<textarea id="sharetxt" class="share-edit" rows="9"></textarea>'
-    +'<div class="share-actions">'
-      +'<button class="btn ghost sharecancel" onclick="shareCancel()">'+tr('shareCancel')+'</button>'
-      +'<button class="btn wabtn sharesend" onclick="shareSend()">'+waIcon()+' '+tr('shareSend')+'</button>'
-    +'</div>'
-  +'</div>';
-  document.getElementById('sharetxt').value = txt;
-  ov.classList.add('show');
-}
-function shareSend(){
+// The box is as tall as its text, so the link at the end is never hidden.
+function shareSync(){
   var el = document.getElementById('sharetxt');
-  var txt = el ? el.value.trim() : '';
-  shareCancel();
-  if (!txt) return;
-  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + 2) + 'px';
+  document.getElementById('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(el.value.trim() || APP_URL);
+}
+function closeShare(){ document.getElementById('sharedlg').classList.remove('show'); }
+function shareSay(msg, bad){
+  var el = document.getElementById('shareStatus');
+  el.className = 'share-status' + (bad ? ' err' : '');
+  el.textContent = msg;
+}
+function shareCopy(){
+  function fallback(){
+    var el = document.createElement('textarea'), ok = false;
+    el.value = APP_URL; el.setAttribute('readonly', ''); el.style.position = 'fixed';
+    document.body.appendChild(el); el.select();
+    try { ok = document.execCommand('copy'); } catch(e){}
+    el.remove();
+    shareSay(tr(ok ? 'sbCopied' : 'sbCopyFail'), !ok);
+  }
+  try { navigator.clipboard.writeText(APP_URL).then(function(){ shareSay(tr('sbCopied')); }, fallback); } catch(e){ fallback(); }
+}
+function shareMore(){
+  navigator.share({ title: tr('title'), text: document.getElementById('sharetxt').value.trim() || APP_URL }).catch(function(){});
 }
 function shareCancel(){
   var ov = document.getElementById('shareoverlay');
@@ -4432,11 +4478,6 @@ var SHOT_SEQ = { i: 1, n: 1 };   // number of the image being drawn, and of how 
 var SHOT_W = 1080, SHOT_PAD = 56;
 var SHOT_URL = 'stanleywoosweeleong.github.io/enso';
 
-function imgIcon(){
-  return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-    +'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/>'
-    +'<path d="M21 16l-5-5-8 8"/></svg>';
-}
 function shotFont(){
   return (getComputedStyle(document.body).fontFamily || 'sans-serif').replace(/"/g, "'");
 }
@@ -4949,12 +4990,6 @@ function helpContent(){
       +'<a href="https://psl.noaa.gov/mjo/" target="_blank" rel="noopener">NOAA MJO monitoring ↗</a><br>'
       +'Open-Meteo · 925-hPa winds (monsoon/surge)<br>'
       +'<a href="https://www.met.gov.my/en/" target="_blank" rel="noopener">MetMalaysia official warnings ↗</a>'
-    +'</div>'
-    +'<div class="qrbox">'
-      +'<div class="qrtitle">📱 '+tr('qrTitle')+'</div>'
-      +'<div class="qrframe">'+qrSvg()+'</div>'
-      +'<a class="qrlink" href="https://stanleywoosweeleong.github.io/enso/" target="_blank" rel="noopener">stanleywoosweeleong.github.io/enso/</a>'
-      +'<div>'+tr('qrHint')+'</div>'
     +'</div>';
 }
 
@@ -4999,7 +5034,7 @@ function boot(){
   }
   // Escape / Android back-ish: close the map before anything else.
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') NinoMap.closeFull();
+    if (e.key === 'Escape'){ NinoMap.closeFull(); closeShare(); }
   });
   setTimeout(function(){
     var b = document.getElementById('boot');

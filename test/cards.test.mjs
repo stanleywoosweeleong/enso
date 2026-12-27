@@ -68,18 +68,39 @@ t('text sizes are set in one place', () => {
   assert.doesNotMatch(HTML.slice(HTML.indexOf('</style>')), /style="[^"]*font-size/);
 });
 
-for (const lang of ['zh', 'en', 'ms']) t(`Share in the top card is the one way to share: ${lang}`, async (ctx) => {
-  const w = await open(ctx, lang), d = w.document, ov = d.getElementById('shareoverlay'), press = () => d.getElementById('sharebtn').click();
-  assert.equal(d.getElementById('sharebtn').getAttribute('aria-label'), { zh: '分享', en: 'Share', ms: 'Kongsi' }[lang]);
-  assert.equal(d.querySelectorAll('#sharebtn').length, 1); assert.ok(d.querySelector('#herocard > .cardtitle > #sharebtn'), 'at the end of the title 当前状态');
+const APP = 'https://stanleywoosweeleong.github.io/enso/';
+t('the Woo Brothers link and the link preview are in the page itself', () => {
+  const tags = [...HTML.matchAll(/<a\b[^>]*href="https:\/\/woobrothers\.my\/"[^>]*>([\s\S]*?)<\/a>/g)];
+  assert.equal(tags.length, 1); assert.equal(tags[0][1], 'Woo Brothers · woobrothers.my'); assert.doesNotMatch(tags[0][0], /nofollow|ugc|sponsored/);
+  assert.match(HTML, /<meta name="description"[^>]*Woo Brothers/);
+  for (const [k, v] of [['og:url', APP], ['og:image', APP + 'enso-og-image.png'], ['og:image:width', '1200'], ['og:image:height', '630']]) assert.ok(HTML.includes(`<meta property="${k}" content="${v}">`), k);
+  const png = fs.readFileSync(path.join(root, 'enso-og-image.png')); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]); assert.ok(png.length < 300e3);
+});
+for (const lang of ['zh', 'en', 'ms']) t(`the share box follows the Woo Brothers standard: ${lang}`, async (ctx) => {
+  const W = { zh: ['分享', '分享这个软件', '更多软件：', '用 WhatsApp 分享', '复制链接'], en: ['Share', 'Share this app', 'More apps:', 'Share on WhatsApp', 'Copy link'], ms: ['Kongsi', 'Kongsi aplikasi ini', 'Aplikasi lain:', 'Kongsi di WhatsApp', 'Salin pautan'] }[lang];
+  const w = await open(ctx, lang), d = w.document, $ = (q) => d.querySelector(q), box = $('#sharedlg'), press = () => $('#sharebtn').click(), sent = () => decodeURIComponent($('#shareWa').href.split('?text=')[1]);
+  assert.equal($('#sharebtn').getAttribute('aria-label'), W[0]);
+  assert.equal(d.querySelectorAll('#sharebtn').length, 1); assert.ok($('#herocard > .cardtitle > #sharebtn'), 'at the end of the title 当前状态');
   assert.equal(d.querySelectorAll('#app .wabtn, #app .imgbtn').length, 0, 'no second set at the foot of the page');
-  press(); assert.ok(ov.classList.contains('show'));
-  const [text, picture, cancel] = ov.querySelectorAll('button'); assert.equal(ov.querySelectorAll('button').length, 3);
-  cancel.click(); assert.ok(!ov.classList.contains('show'));
-  press(); ov.querySelector('.wabtn').click(); assert.ok(d.getElementById('sharetxt').value.includes('RONI'));
-  w.shareCancel(); let made = 0; w.shareImages = () => made++; press(); ov.querySelector('.imgbtn').click(); assert.equal(made, 1);
-  const none = await open(ctx, lang, { roni: '', weekly: '' });
-  assert.equal(none.document.getElementById('sharebtn'), null, 'nothing to share, no button');
+  assert.ok(!box.classList.contains('show')); press(); assert.ok(box.classList.contains('show'));
+  assert.equal($('#sharedlg h2').textContent, W[1]); assert.equal($('#sharedlg .wb-row span').textContent, W[2]);
+  assert.equal($('#shareWa').textContent.trim(), W[3]); assert.equal($('#shareCopy').textContent.trim(), W[4]);
+  assert.equal($('#sharedlg svg.qr').getAttribute('aria-label'), 'QR code: ' + APP); assert.equal(d.querySelectorAll('svg.qr').length, 1);
+  assert.ok($('.wb-link').compareDocumentPosition($('#shareWa')) & 4, 'Woo Brothers is above the buttons');
+  // Today's readings and the address, and what is in the box is what is sent.
+  const v = $('#sharetxt').value; assert.ok(v.includes('RONI') && v.endsWith('\n' + APP)); assert.equal(sent(), v);
+  $('#sharetxt').value = 'hello & bye'; $('#sharetxt').dispatchEvent(new w.Event('input')); assert.equal(sent(), 'hello & bye');
+  $('#sharetxt').value = ' '; w.shareSync(); assert.equal(sent(), APP);
+  let copied; Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { copied = x; } } });
+  $('#shareCopy').click(); await new Promise((r) => setTimeout(r, 5)); assert.equal(copied, APP); assert.equal($('#shareStatus').textContent, w.tr('sbCopied'));
+  assert.ok($('#shareMore').hidden, 'no share sheet in this browser, no button for it');
+  let made = 0; w.shareImages = () => made++; $('#sharePic').click(); assert.equal(made, 1); assert.ok(!box.classList.contains('show'));
+  press(); $('#sharedlg .help-x').click(); assert.ok(!box.classList.contains('show'));
+  press(); assert.equal($('#sharetxt').value, v, 'opens afresh'); assert.equal($('#shareStatus').textContent, ''); box.click(); assert.ok(!box.classList.contains('show'));
+  // With no readings the app itself can still be shared.
+  const none = await open(ctx, lang, { roni: '', weekly: '' }), n = none.document;
+  assert.equal(n.querySelectorAll('#sharebtn').length, 1); n.getElementById('sharebtn').click(); assert.ok(n.getElementById('sharedlg').classList.contains('show'));
+  assert.equal(n.getElementById('sharetxt').value, none.tr('sbPlain') + '\n' + APP); assert.ok(n.getElementById('sharePic').hidden);
 });
 
 t('the NOAA box says whose words it holds', async (ctx) => {
