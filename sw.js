@@ -24,7 +24,7 @@
  * message) and shown in the footer, so a stale install is visible rather than
  * something you have to guess at.
  */
-const CACHE_VERSION = "enso-v1.35.5";
+const CACHE_VERSION = "enso-v1.35.6";
 const SHELL = [
   './',
   './index.html',

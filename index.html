@@ -130,7 +130,9 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .card > .notice + .box,.card > .notice + .verdict{margin-top:0}
   .status span{display:block}               /* two issued together: one to a line */
   .status b{display:inline-block;font-weight:inherit}  /* too wide for one line: break before the bracket, not inside a name */
-  .status .cb{padding-left:.5em}            /* ends in ）, whose right half is blank: the same blank on the left */
+  /* A status ending in ）, whose right half is blank, gets the same blank on the
+     left, but only what its line can spare: --n is its length in characters. */
+  .status .cb{padding-left:.5em;padding-left:clamp(0px,100cqi - var(--n)*1em - 1px,.5em)}
   /* The top card is a centred reading, so the notice there is centred whole. */
   .status-hero .notice{flex-direction:column;align-items:center;text-align:center}
   .status-hero .notice .k,.status-hero .notice .v{display:block;flex:none;margin:0;max-width:100%}
@@ -3987,7 +3989,7 @@ function outlookStatusLabel(status){
 // The status for a card's row: see .status in the styles.
 function outlookStatusRow(status){
   return outlookStatusLabel(status).split(' / ').map(function(s){
-    return '<span' + (/）$/.test(s) ? ' class="cb"' : '') + '>' + s.replace(/^(.*?)( ?)([(（].*)$/, '<b>$1</b>$2<b>$3</b>') + '</span>';
+    return '<span' + (/）$/.test(s) ? ' class="cb" style="--n:' + s.length + '"' : '') + '>' + s.replace(/^(.*?)( ?)([(（].*)$/, '<b>$1</b>$2<b>$3</b>') + '</span>';
   }).join('');
 }
 

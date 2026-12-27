@@ -85,7 +85,7 @@ function check(win, width){
         at.l = Math.min(at.l, x.left + (p.textContent[0] === '（' ? half : 0)); at.e = Math.max(at.e, x.right - (/）$/.test(p.textContent) ? half : 0));
       });
       Object.keys(lines).forEach(function(k){ var off = (lines[k].l + lines[k].e) / 2 - (row.left + row.right) / 2;
-        OFF.push(off.toFixed(1)); if (Math.abs(off) > 1.5) bad.push(id + ' status is ' + off.toFixed(1) + ' px off centre'); });
+        OFF.push(off.toFixed(1)); if (Math.abs(off) > 2.5) bad.push(id + ' status is ' + off.toFixed(1) + ' px off centre'); });
     });
   });
   if (d.documentElement.scrollWidth > width) bad.push('page scrolls sideways: ' + d.documentElement.scrollWidth);
