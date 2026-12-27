@@ -1738,9 +1738,9 @@ var T = {
   iodPosCond: {zh:'正 IOD 状态', en:'Positive IOD', ms:'IOD positif'},
   iodNegCond: {zh:'负 IOD 状态', en:'Negative IOD', ms:'IOD negatif'},
   iodNeuCond: {zh:'IOD 中性', en:'IOD-neutral', ms:'IOD neutral'},
-  iodFarmPos: {zh:'正 IOD 通常让本区 偏少雨量、趋干。它常与厄尔尼诺同时出现、方向一致；两者同时偏干时旱情更重。但 IOD 也可能单独出现，所以即使 ENSO 中性也要留意：注意灌溉与火患。',
-               en:'Positive IOD usually brings drier-than-normal rainfall to our region. It often coincides with El Niño and points the same dry way; when both align, dry spells are sharper. But IOD can also act on its own, so watch it even when ENSO is neutral: mind irrigation and fire risk.',
-               ms:'IOD positif biasanya membawa hujan kurang daripada biasa ke kawasan kita. Ia sering berlaku serentak dengan El Niño dan menuju arah kering yang sama; apabila kedua-duanya sejajar, musim kering lebih teruk. Tetapi IOD juga boleh berlaku sendiri, jadi pantau walaupun ENSO neutral: jaga pengairan dan risiko kebakaran.'},
+  iodFarmPos: {zh:'正 IOD 通常让本区 偏少雨量、趋干。它常与厄尔尼诺同时出现、方向一致；两者同时偏干时旱情更重。但 IOD 也可能单独出现，所以即使 ENSO 中性也要留意：注意[[灌溉与]]火患。',
+               en:'Positive IOD usually brings drier-than-normal rainfall to our region. It often coincides with El Niño and points the same dry way; when both align, dry spells are sharper. But IOD can also act on its own, so watch it even when ENSO is neutral: mind [[irrigation and ]]fire risk.',
+               ms:'IOD positif biasanya membawa hujan kurang daripada biasa ke kawasan kita. Ia sering berlaku serentak dengan El Niño dan menuju arah kering yang sama; apabila kedua-duanya sejajar, musim kering lebih teruk. Tetapi IOD juga boleh berlaku sendiri, jadi pantau walaupun ENSO neutral: jaga [[pengairan dan ]]risiko kebakaran.'},
   iodFarmNeg: {zh:'负 IOD 通常让本区 偏多雨量、早上多雨。它常与拉尼娜同时出现、方向一致；两者同时偏湿时雨水更多。但 IOD 也可能单独出现，所以即使 ENSO 中性也要留意：注意排水、根部病害，并安排好喷药与采收时段。',
                en:'Negative IOD usually brings wetter-than-normal rainfall and more morning rain to our region. It often coincides with La Niña and points the same wet way; when both align, rain is heavier. But IOD can also act on its own, so watch it even when ENSO is neutral: mind drainage, root disease, and time your spraying and harvesting carefully.',
                ms:'IOD negatif biasanya membawa hujan lebih daripada biasa dan lebih banyak hujan pagi ke kawasan kita. Ia sering berlaku serentak dengan La Niña dan menuju arah basah yang sama; apabila kedua-duanya sejajar, hujan lebih lebat. Tetapi IOD juga boleh berlaku sendiri, jadi pantau walaupun ENSO neutral: jaga saliran, penyakit akar, dan atur masa meracun serta menuai dengan teliti.'},
@@ -1792,9 +1792,9 @@ var T = {
   mjoFarmWet: {zh:'MJO 正经过本区（第 {p} 位相）——未来约 1–2 周降雨与雷雨偏多。安排好喷药与采收时段，注意排水与园区通行。',
                en:'MJO is passing over us (phase {p}) — expect more rain and thunderstorms over the next 1–2 weeks. Time spraying and harvesting around it; mind drainage and access.',
                ms:'MJO sedang melalui kawasan kita (fasa {p}) — jangkakan lebih banyak hujan dan ribut petir dalam 1–2 minggu akan datang. Atur masa meracun dan menuai; jaga saliran dan laluan ladang.'},
-  mjoFarmDry: {zh:'MJO 走到对侧（第 {p} 位相）——未来约 1–2 周偏干、雨水受抑制。利于喷药与采收，但注意灌溉与火患。',
-               en:'MJO is on the opposite side (phase {p}) — the next 1–2 weeks tilt drier with suppressed rain. Good for spraying and harvesting, but watch irrigation and fire risk.',
-               ms:'MJO berada di sebelah bertentangan (fasa {p}) — 1–2 minggu akan datang cenderung lebih kering dengan hujan berkurangan. Sesuai untuk meracun dan menuai, tetapi pantau pengairan dan risiko kebakaran.'},
+  mjoFarmDry: {zh:'MJO 走到对侧（第 {p} 位相）——未来约 1–2 周偏干、雨水受抑制。利于喷药与采收，但注意[[灌溉与]]火患。',
+               en:'MJO is on the opposite side (phase {p}) — the next 1–2 weeks tilt drier with suppressed rain. Good for spraying and harvesting, but watch [[irrigation and ]]fire risk.',
+               ms:'MJO berada di sebelah bertentangan (fasa {p}) — 1–2 minggu akan datang cenderung lebih kering dengan hujan berkurangan. Sesuai untuk meracun dan menuai, tetapi pantau [[pengairan dan ]]risiko kebakaran.'},
   mjoFarmTrans:{zh:'MJO 处于过渡位相（第 {p} 位相）——对本区雨量没有明显推动，留意它接下来是否东移过境。',
                en:'MJO is in a transition phase (phase {p}) — no strong push on our rainfall; watch whether it moves over us next.',
                ms:'MJO dalam fasa peralihan (fasa {p}) — tiada kesan kuat kepada hujan kita; perhatikan sama ada ia bergerak ke atas kita selepas ini.'},
@@ -1839,6 +1839,31 @@ var T = {
   monStale:   {zh:'⚠️ 季风风场数据似乎未更新，暂不显示季风涌判断。',
                en:'⚠️ The monsoon wind data appears out of date; surge reading withheld for now.',
                ms:'⚠️ Data angin monsun nampaknya lama; bacaan luruan ditahan buat masa ini.'},
+  // wind data not usable: say which, and hold the irrigation advice
+  monLoading: {zh:'⏳ 季风风场数据还在下载。软件会继续尝试，收到后自动补上。',
+               en:'⏳ The monsoon wind data is still loading. The app keeps trying and fills this in by itself.',
+               ms:'⏳ Data angin monsun masih dimuatkan. Aplikasi terus mencuba dan akan mengisinya sendiri.'},
+  monFailed:  {zh:'⚠️ 季风风场数据下载不成功。恢复网络或重新打开软件时会再试，也可以点「刷新数据」。',
+               en:'⚠️ The monsoon wind data couldn’t load. The app tries again when you are back online or reopen it, or tap “Refresh data”.',
+               ms:'⚠️ Data angin monsun gagal dimuatkan. Aplikasi mencuba lagi apabila anda kembali dalam talian atau membukanya semula, atau tekan “Muat semula data”.'},
+  monHold:    {zh:'在有最新数据之前，暂不提供灌溉建议。',
+               en:'Irrigation advice is on hold until up-to-date wind data arrives.',
+               ms:'Nasihat pengairan ditangguhkan sehingga data angin terkini tiba.'},
+  monSavedLoading:{zh:'⏳ 最新风场数据还在下载，先用 {d} 的读数。',
+               en:'⏳ The latest wind data is still loading. Using the reading from {d} for now.',
+               ms:'⏳ Data angin terkini masih dimuatkan. Buat masa ini menggunakan bacaan {d}.'},
+  monSavedFailed:{zh:'⚠️ 最新风场数据下载不成功，目前用 {d} 的读数。',
+               en:'⚠️ The latest wind data couldn’t load. Using the reading from {d}.',
+               ms:'⚠️ Data angin terkini gagal dimuatkan. Menggunakan bacaan {d}.'},
+  monNoneShort:{zh:'风场数据暂缺', en:'wind data not available', ms:'data angin tiada'},
+  vHoldLoading:{zh:'季风数据还在下载 — 暂不提供灌溉建议', en:'Monsoon data still loading — irrigation advice on hold', ms:'Data monsun masih dimuatkan — nasihat pengairan ditangguhkan'},
+  vHoldFailed:{zh:'季风数据下载不成功 — 暂不提供灌溉建议', en:'Monsoon data couldn’t load — irrigation advice on hold', ms:'Data monsun gagal dimuatkan — nasihat pengairan ditangguhkan'},
+  vHoldOld:   {zh:'季风数据过期 — 暂不提供灌溉建议', en:'Monsoon data out of date — irrigation advice on hold', ms:'Data monsun sudah lama — nasihat pengairan ditangguhkan'},
+  vHoldShare: {zh:'目前缺少季风数据 — 暂不提供灌溉建议', en:'No up-to-date monsoon data — irrigation advice on hold', ms:'Tiada data monsun terkini — nasihat pengairan ditangguhkan'},
+  vHoldWarm:  {zh:'厄尔尼诺让未来数月偏干。', en:'El Niño leans dry over the months ahead.', ms:'El Niño cenderung kering untuk beberapa bulan akan datang.'},
+  vHoldWhy:   {zh:'但现在是东北季风期，季风涌可能正带来大雨，要有风场数据才能判断。',
+               en:'But this is the northeast monsoon, and a surge could be bringing heavy rain. Only the wind data can tell.',
+               ms:'Tetapi sekarang musim Monsun Timur Laut, dan luruan mungkin sedang membawa hujan lebat. Hanya data angin dapat memastikannya.'},
   // farm advice
   monFarmSurge:{zh:'季风涌活跃 — 未来 1–3 天可能持续暴雨。优先防洪排水，暂缓喷药、采收与园区车辆通行。',
                en:'Surge active — 1–3 days of heavy rain likely. Prioritise drainage and flood prep; hold spraying, harvesting, and vehicle access.',
@@ -2136,9 +2161,9 @@ var T = {
   retry:      {zh:'重试', en:'Retry', ms:'Cuba lagi'},
   updated:    {zh:'数据更新于', en:'Data updated', ms:'Data dikemas kini'},
   // Farm-context lines, keyed by phase
-  farmWarm:   {zh:'厄尔尼诺通常为马来西亚带来 偏少雨量与干旱风险。注意灌溉、火患（FireWatch）、以及花期诱导窗口可能提前或延长。强厄尔尼诺年东马与半岛旱情更明显。',
-               en:'El Niño usually brings drier-than-normal rainfall and drought risk to Malaysia. Watch irrigation, fire risk (FireWatch), and flower-induction windows that may open earlier or longer. Strong El Niño years bring sharper drought to East Malaysia and the Peninsula.',
-               ms:'El Niño biasanya membawa hujan kurang daripada biasa dan risiko kemarau ke Malaysia. Pantau pengairan, risiko kebakaran (FireWatch), dan tempoh aruhan bunga yang mungkin bermula lebih awal atau lebih lama. Tahun El Niño kuat membawa kemarau lebih teruk ke Malaysia Timur dan Semenanjung.'},
+  farmWarm:   {zh:'厄尔尼诺通常为马来西亚带来 偏少雨量与干旱风险。注意[[灌溉、]]火患（FireWatch）、以及花期诱导窗口可能提前或延长。强厄尔尼诺年东马与半岛旱情更明显。',
+               en:'El Niño usually brings drier-than-normal rainfall and drought risk to Malaysia. Watch [[irrigation, ]]fire risk (FireWatch), and flower-induction windows that may open earlier or longer. Strong El Niño years bring sharper drought to East Malaysia and the Peninsula.',
+               ms:'El Niño biasanya membawa hujan kurang daripada biasa dan risiko kemarau ke Malaysia. Pantau [[pengairan, ]]risiko kebakaran (FireWatch), dan tempoh aruhan bunga yang mungkin bermula lebih awal atau lebih lama. Tahun El Niño kuat membawa kemarau lebih teruk ke Malaysia Timur dan Semenanjung.'},
   farmCool:   {zh:'拉尼娜通常带来 偏多雨量与水患风险。留意排水、根部病害（疫病）、以及花期可能被连绵雨水打断。喷药窗口变窄。',
                en:'La Niña usually brings wetter-than-normal rainfall and flood risk. Watch drainage, root disease (Phytophthora), and flowering that rain may interrupt. Spray windows narrow.',
                ms:'La Niña biasanya membawa hujan lebih daripada biasa dan risiko banjir. Pantau saliran, penyakit akar (Phytophthora), dan pembungaan yang mungkin terganggu oleh hujan. Peluang meracun menjadi sempit.'},
@@ -2344,7 +2369,7 @@ function fmtCacheTime(ms){
 // the official RONI phase/strength, the latest weekly Nino 3.4, and the
 // direction of travel. No forecast is invented here — the forward-looking
 // NOAA outlook is a separate, clearly-labelled line (see helpOutlook).
-function situationText(phase, strength, t3, roniVal, wkVal){
+function situationText(phase, strength, t3, roniVal, wkVal, hold){
   var L = LANG;
   // 1) Headline state from official RONI
   var stateZh, stateEn, stateMs;
@@ -2385,9 +2410,9 @@ function situationText(phase, strength, t3, roniVal, wkVal){
   // 4) Plain farm takeaway tied to the OBSERVED phase (no forecast)
   var farmZh, farmEn, farmMs;
   if (phase==='warm' || (phase==='neutral' && wkPhase==='warm')){
-    farmZh = '。对果园：注意 偏干、防火、灌溉，留意花期窗口';
-    farmEn = '. For the orchard: watch for drier conditions, fire risk, irrigation, and flowering windows';
-    farmMs = '. Untuk kebun: awasi keadaan lebih kering, risiko kebakaran, pengairan, dan tempoh pembungaan';
+    farmZh = '。对果园：注意 偏干、防火'+(hold?'':'、灌溉')+'，留意花期窗口';
+    farmEn = '. For the orchard: watch for drier conditions, fire risk, '+(hold?'':'irrigation, ')+'and flowering windows';
+    farmMs = '. Untuk kebun: awasi keadaan lebih kering, risiko kebakaran, '+(hold?'':'pengairan, ')+'dan tempoh pembungaan';
   } else if (phase==='cool' || (phase==='neutral' && wkPhase==='cool')){
     farmZh = '。对果园：注意 偏湿、排水、根部病害';
     farmEn = '. For the orchard: watch for wetter conditions, drainage, and root disease';
@@ -2434,8 +2459,22 @@ function shortTermLean(mjo, mon){
 // "drier" while an active MJO is flooding the farm roads. When they disagree,
 // what to DO this week follows the short-term signal, and the seasonal lean is
 // kept as "later" context, so the advice never contradicts the other cards.
-function plainVerdict(phase, wkPhase, st){
+//
+// `gap` is set when the wind data is unusable during the surge season (see
+// irrigationHold). A surge would turn "irrigate" into "no irrigation needed",
+// so without the wind data neither can be claimed: say so instead of guessing.
+function plainVerdict(phase, wkPhase, st, gap){
   var v = seasonalVerdict(phase, wkPhase);
+  if (gap){
+    if (v.lean === 'cool') return v;                    // drainage advice holds either way
+    if (v.lean === 'warm' || (st && st.lean === 'dry'))
+      return { icon: gap === 'loading' ? '⏳' : '⚠️', cls:'verdict-neutral',
+        text: tr(gap === 'loading' ? 'vHoldLoading' : gap === 'old' ? 'vHoldOld' : 'vHoldFailed'),
+        shareText: tr('vHoldShare'),
+        sub: (v.lean === 'warm' ? [tr('vHoldWarm')] : [])
+          .concat(st ? [st.why + (LANG==='zh' ? '。' : '.')] : [], [tr('vHoldWhy')]).join(LANG==='zh' ? '' : ' ') };
+    return v;
+  }
   if (!st) return v;
   var lean = v.lean;
   if (st.lean === 'wet'){
@@ -2569,11 +2608,11 @@ function iodCard(iod){
 }
 // Returns the IOD orchard-advice line for the "what it means" card, or '' if
 // IOD is unavailable/stale (so we never give advice off bad data).
-function iodFarmLine(iod){
+function iodFarmLine(iod, hold){
   if (!iod || !iod.ok || typeof iod.value !== 'number') return '';
   if (iodTooOld(iod)) return ''; // stale or undated -> no advice
   var p = iodPhaseOf(iod.value);
-  return p==='pos' ? tr('iodFarmPos') : p==='neg' ? tr('iodFarmNeg') : tr('iodFarmNeu');
+  return p==='pos' ? trIrr('iodFarmPos', hold) : p==='neg' ? tr('iodFarmNeg') : tr('iodFarmNeu');
 }
 // Parse a BOM date like "14 June 2026" or "3 May" (no year) into a timestamp.
 // If the year is missing, assume the most recent past occurrence.
@@ -2661,41 +2700,44 @@ function mjoCard(mjo){
 }
 // MJO orchard-advice line for the "what it means" card, or '' if inactive,
 // stale, or absent (never advice off old data).
-function mjoFarmLine(mjo){
+function mjoFarmLine(mjo, hold){
   if (!mjo) return '';
   var dataTs = new Date(mjo.year, mjo.month-1, mjo.day).getTime();
   if ((Date.now() - dataTs) / (24*3600*1000) > 10) return ''; // stale -> no advice
   if (mjo.amp < MJO_ACTIVE) return tr('mjoFarmWeak');
   var eff = mjoEffect(mjo.phase);
   var key = eff==='wet'?'mjoFarmWet':eff==='dry'?'mjoFarmDry':'mjoFarmTrans';
-  return tr(key).replace('{p}', mjo.phase);
+  return trIrr(key, hold).replace('{p}', mjo.phase);
 }
 
+// Farm advice with its irrigation words left out while the advice is on hold.
+// Those words are marked [[like this]] in the strings.
+function trIrr(key, hold){
+  return tr(key).replace(/\[\[(.*?)\]\]/g, hold ? '' : '$1');
+}
 // Builds the Monsoon card: seasonal status (NE/SW/inter) + surge index (MSI).
 // Surge is a Northeast-Monsoon phenomenon; in other seasons we say "off-season".
+// Without a usable reading the card stays and says why (monGap).
 function monsoonCard(mon){
-  if (!mon) return '';
-  // staleness: Open-Meteo daily, so latest day should be ~today.
-  var dataTs = mon.date ? new Date(mon.date+'T00:00:00Z').getTime() : 0;
-  var stale = dataTs>0 && (Date.now()-dataTs) > 4*24*3600*1000;
-
-  var statusLbl = mon.status==='NE' ? tr('monNE') : mon.status==='SW' ? tr('monSW') : tr('monInter');
-  var statusCls = mon.status==='NE' ? 'phase-cool' : mon.status==='SW' ? 'phase-warm' : 'phase-neutral';
+  var gap = monGap();
+  var season = monsoonStatus(new Date(Date.now()));   // calendar only, so known without the wind data
+  var statusLbl = season==='NE' ? tr('monNE') : season==='SW' ? tr('monSW') : tr('monInter');
+  var statusCls = season==='NE' ? 'phase-cool' : season==='SW' ? 'phase-warm' : 'phase-neutral';
 
   // surge only meaningful in NE monsoon
-  var surgeSeason = (mon.status==='NE');
-  var surgeActive = surgeSeason && mon.surge;
-  var msiTxt = (typeof mon.msi==='number') ? mon.msi.toFixed(1)+' m/s' : '—';
+  var surgeSeason = (season==='NE');
+  var surgeActive = !gap && surgeSeason && mon.surge;
+  var msiTxt = (!gap && typeof mon.msi==='number') ? mon.msi.toFixed(1)+' m/s' : '—';
 
-  var html = '<div class="card">'
+  var html = '<div class="card" id="moncard">'
     +'<div class="cardtitle"><span class="dot"></span>'+tr('monTitle')+'</div>'
     +'<div class="cardhint">'+tr('monHint')+'</div>'
     +'<div style="text-align:center;margin:8px 0 2px">'
       +'<span class="phase-badge '+statusCls+'">'+statusLbl+'</span>'
     +'</div>';
 
-  if (stale){
-    html += '<div class="iodage">'+tr('monStale')+'</div>';
+  if (gap){
+    html += '<div class="iodage">'+monGapText(gap)+'</div>';
   } else if (surgeActive){
     // active surge — the high-alert state
     html += '<div class="surgealert">'+tr('monSurgeOn').replace('{v}', msiTxt)+'</div>';
@@ -2706,6 +2748,10 @@ function monsoonCard(mon){
     // not NE season — surge not applicable
     html += '<div class="cardhint" style="margin:10px 0 0">'+tr('monSurgeNA')+'</div>';
   }
+  // Usable, but not from this load: say which day it is from.
+  if (!gap && MON.state !== 'ok')
+    html += '<div class="iodage">'+tr(MON.state==='loading' ? 'monSavedLoading' : 'monSavedFailed')
+      .replace('{d}', shotDate(monTs(mon)))+'</div>';
 
   // detail rows
   html += '<div class="row" style="margin-top:8px"><span class="k">'+tr('monStatusLbl')+'</span><span class="v">'+statusLbl+'</span></div>';
@@ -2717,11 +2763,15 @@ function monsoonCard(mon){
   +'</div>';
   return html;
 }
-// Monsoon orchard-advice line, or '' if no data/stale.
+// Why there is no usable reading, plus what that holds back in surge season.
+function monGapText(gap){
+  return tr(gap==='loading' ? 'monLoading' : gap==='old' ? 'monStale' : 'monFailed')
+    + (monsoonStatus(new Date(Date.now()))==='NE' ? (LANG==='zh' ? '' : ' ') + tr('monHold') : '');
+}
+// Monsoon orchard-advice line. Never empty: a gap is stated, not dropped.
 function monsoonFarmLine(mon){
-  if (!mon) return '';
-  var dataTs = mon.date ? new Date(mon.date+'T00:00:00Z').getTime() : 0;
-  if (dataTs>0 && (Date.now()-dataTs) > 4*24*3600*1000) return '';
+  var gap = monGap();
+  if (gap) return monGapText(gap);
   if (mon.status==='NE' && mon.surge) return tr('monFarmSurge');
   if (mon.status==='NE') return tr('monFarmNE');
   if (mon.status==='SW') return tr('monFarmSW');
@@ -3076,6 +3126,75 @@ function monsoonStatus(now, dir){
   return 'INTER'; // Apr-May, Oct transitions
 }
 
+// ---- Loading the wind data on its own -----------------------------------
+// The wind service can be slow or refuse a request, so nothing waits for it:
+// the page is drawn without it, and monRedraw() fills the monsoon parts in when
+// it lands. The last good reading is kept, with its own date, and is used only
+// while it is inside MAX_AGE_DAYS.monsoon.
+var MON = { data:null, state:'loading', tries:0, seq:0, dataSeq:0, active:false, timer:0, last:0 };
+var MON_TRY_MS = 30000;                    // move on to the next try after this long
+var MON_RETRY  = [5000, 20000, 60000];     // pauses between tries, then stop
+
+function monTs(m){ return m && m.date ? Date.parse(m.date + 'T00:00:00Z') : 0; }
+// The reading if it is fresh enough to use, else null.
+function monReading(){
+  var m = MON.data;
+  if (!m || ageDays(monTs(m)) > MAX_AGE_DAYS.monsoon) return null;
+  m.status = monsoonStatus(new Date(Date.now()), m.windDir);  // a kept reading can cross a season
+  return m;
+}
+// null when a reading is usable, else 'loading' | 'failed' | 'old'.
+function monGap(){
+  return monReading() ? null : MON.state === 'ok' ? 'old' : MON.state;
+}
+// Irrigation advice waits for the wind data only in surge season (Nov-Mar): a
+// surge is counted in no other month. An active wet MJO already says "no
+// irrigation needed", and a surge could only agree.
+function irrigationHold(st){
+  var gap = monGap();
+  return gap && monsoonStatus(new Date(Date.now())) === 'NE' && !(st && st.lean === 'wet') ? gap : null;
+}
+function monLoad(force){
+  if (!MON.data){
+    try { var o = JSON.parse(localStorage.getItem('enso-cache') || 'null');
+          if (o && o.mon && monTs(o.mon) > 0) MON.data = o.mon; } catch(e){}
+  }
+  if (MON.active && !force) return;        // a request is already out
+  clearTimeout(MON.timer);
+  MON.tries = 0;
+  monTry();
+}
+function monTry(){
+  var id = ++MON.seq;
+  MON.active = true; MON.tries++; MON.last = Date.now(); MON.state = 'loading';
+  var p = fetchMonsoon();
+  p.then(function(mon){ monTake(mon, id); }, function(){});   // a late answer still counts
+  withTimeout(p, MON_TRY_MS).catch(function(){
+    if (id !== MON.seq || !MON.active) return;                 // replaced, or answered since
+    MON.active = false;
+    if (navigator.onLine !== false && MON.tries <= MON_RETRY.length)
+      MON.timer = setTimeout(monTry, MON_RETRY[MON.tries-1]);
+    else MON.state = 'failed';
+    monRedraw();
+  });
+}
+function monTake(mon, id){
+  // An older reading, or an earlier request answering late, never replaces a newer one.
+  if (!MON.data || monTs(mon) > monTs(MON.data) || (monTs(mon) === monTs(MON.data) && id > MON.dataSeq)){
+    MON.data = mon; MON.dataSeq = id;
+    try { var o = JSON.parse(localStorage.getItem('enso-cache') || 'null');
+          if (o){ o.mon = mon; localStorage.setItem('enso-cache', JSON.stringify(o)); } } catch(e){}
+  }
+  clearTimeout(MON.timer);
+  MON.active = false; MON.state = 'ok';
+  monRedraw();
+}
+// Back online, or the app is reopened after giving up: start again.
+window.addEventListener('online', function(){ if (LAST_LOAD && MON.state !== 'ok') monLoad(true); });
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden && LAST_LOAD && MON.state === 'failed' && Date.now() - MON.last > 60000) monLoad();
+});
+
 function load(){
   var app = document.getElementById('app');
   app.innerHTML = '<div class="loading" id="loading"><div class="spinner"></div><div>'
@@ -3097,16 +3216,14 @@ function load(){
   LAST_LOAD = Date.now();
   var OPT_MS = 12000;   // optional feeds: give up and render without them
   var mjoFeed = withTimeout(getFeed('mjo'), OPT_MS, null);
-  // Monsoon status + surge index: computed from Open-Meteo 925-hPa winds,
-  // fetched directly (not via the Worker). Also a bonus — null on failure.
-  var monFeed = withTimeout(fetchMonsoon(), OPT_MS, null);
+  monLoad();   // on its own: see "Loading the wind data on its own"
   var outFeed = withTimeout(getFeed('outlook'), OPT_MS, null);
   // Monthly DMI: only ever used if BoM has no weekly figure. Bonus feed, so a
   // failure resolves to null rather than taking the whole load down.
   var dmiFeed = withTimeout(getFeed('dmimon'), OPT_MS, null);
   sstLoad();   // fire and forget: the map works fine without it
   // Core feeds: a stall rejects, which drops to the saved copy below.
-  Promise.all([ withTimeout(getFeed('roni'), 20000), withTimeout(getFeed('weekly'), 20000), iodFeed, mjoFeed, monFeed, outFeed, dmiFeed,
+  Promise.all([ withTimeout(getFeed('roni'), 20000), withTimeout(getFeed('weekly'), 20000), iodFeed, mjoFeed, outFeed, dmiFeed,
                 dmiFeedStatic ])
     .then(function(res){
       var roni = parseSeasonal(res[0], 2);   // RONI anom in col 2
@@ -3115,19 +3232,18 @@ function load(){
       // IOD comes back as JSON {ok,value,asOf} from the Worker's BOM scrape.
       // BoM weekly first; the monthly chain only fills in when BoM gives us
       // no usable figure (event over, wording changed, Worker down).
-      var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, res[6]), dmiComputed);
+      var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, res[5]), dmiComputed);
       var mjo = parseMJO(res[3]);
-      var mon = res[4]; // already a computed object (or null)
-      var out = parseOutlook(res[5]);
+      var out = parseOutlook(res[4]);
       // Save the fresh feeds so the app can show them next time it's offline.
       try {
         localStorage.setItem('enso-cache', JSON.stringify({
           roni: res[0], weekly: res[1], iod: res[2] || '', mjo: res[3] || '',
-          mon: mon || null, out: res[5] || '', dmimon: res[6] || '',
+          mon: MON.data, out: res[4] || '', dmimon: res[5] || '',
           dmi: dmiComputed || null, at: Date.now()
         }));
       } catch(e){ /* storage full or blocked — ignore */ }
-      render(roni, weekly, null, iod, mjo, mon, out);
+      render(roni, weekly, null, iod, mjo, out);
     })
     .catch(function(e){
       // Fetch failed (likely offline). Fall back to the last-saved data.
@@ -3142,7 +3258,7 @@ function load(){
                                   dmiComputed || raw.dmi || null);
         var mjo = parseMJO(raw.mjo);
         var out = parseOutlook(raw.out);
-        if (roni.length && weekly.length) { render(roni, weekly, raw.at, iod, mjo, raw.mon||null, out); return; }
+        if (roni.length && weekly.length) { render(roni, weekly, raw.at, iod, mjo, out); return; }
       }
       renderError(e); // no cache to fall back on
     });
@@ -3275,7 +3391,24 @@ function regionCells(wk, stale){
   }).join('');
 }
 
-function render(roni, weekly, cachedAt, iod, mjo, mon, out){
+// Redraw only the parts that use the wind data, so the map, the scroll position
+// and an open guide stay as they are. Does nothing until the page is drawn.
+var LAST_RENDER = null;
+function monRedraw(){
+  if (!LAST_RENDER || !document.getElementById('moncard')) return;
+  render.apply(null, LAST_RENDER.concat(true));
+}
+function swapParts(html, ids){
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  ids.forEach(function(id){
+    var now = document.getElementById(id), next = tmp.querySelector('#' + id);
+    if (now && next) now.parentNode.replaceChild(next, now);
+  });
+}
+function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
+  LAST_RENDER = [roni, weekly, cachedAt, iod, mjo, out];
+  var mon = monReading();
   var latest = roni[roni.length-1];
   var prev   = roni[roni.length-2] || latest;
   var phase  = phaseOf(latest.anom);
@@ -3365,22 +3498,23 @@ function render(roni, weekly, cachedAt, iod, mjo, mon, out){
 
   // Live, data-driven "right now" sentence (observed state only).
   var wkForText = wkStale ? latest.anom : wkLatest.nino34; // stale week can't signal a transition
-  var nowTxt = roniStale ? tr('ensoStaleNote') : situationText(phase, strength, t3, latest.anom, wkForText);
+  var stNow = shortTermLean(mjo, mon);
+  var hold = irrigationHold(stNow);
+  var nowTxt = roniStale ? tr('ensoStaleNote') : situationText(phase, strength, t3, latest.anom, wkForText, hold);
   // Stash the inputs so the info-guide overlay can regenerate this live text
   // (and in the current language) whenever it is opened.
   HELP_STATE = { phase:phase, strength:strength, t3:t3,
-                 roni:latest.anom, wk:wkLatest.nino34, iod:iod, mjo:mjo, mon:mon, out:out,
+                 roni:latest.anom, wk:wkLatest.nino34, iod:iod, mjo:mjo, mon:mon, out:out, hold:hold,
                  roniStale:roniStale, wkStale:wkStale, wkRow:wkLatest,
                  roniLbl: latest.seas+' '+latest.yr, wkDate: wkLatest.date };
   // Always-visible plain verdict for the hero (the 2-second takeaway).
   // Only fresh inputs may drive it: stale RONI -> no verdict; stale weekly -> no tip.
   var verdict = roniStale
     ? { icon:'⏳', cls:'verdict-neutral', text: tr('verdictStale') }
-    : plainVerdict(phase, wkStale ? phase : phaseOf(wkLatest.nino34), shortTermLean(mjo, mon));
-  HELP_STATE.verdictText = roniStale ? '' : verdict.text; // share omits a stale verdict
+    : plainVerdict(phase, wkStale ? phase : phaseOf(wkLatest.nino34), stNow, hold);
+  HELP_STATE.verdictText = roniStale ? '' : (verdict.shareText || verdict.text); // share omits a stale verdict
   HELP_STATE.verdictSub  = roniStale ? '' : (verdict.sub || '');
   HELP_STATE.verdictCls  = verdict.cls;
-  var stNow = shortTermLean(mjo, mon);
 
   // spark: last 24 seasons
   var hist = roni.slice(-24);
@@ -3417,7 +3551,7 @@ function render(roni, weekly, cachedAt, iod, mjo, mon, out){
         ? '<div class="heroadv">'+tr('heroAdvisory')+'<b>'+outlookStatusLabel(out.status)+'</b>'
           +(out.issued?' <span class="outdate">('+outDate(out.issued)+')</span>':'')+'</div>'
         : '')
-    +'<div class="verdict '+verdict.cls+'"><span class="verdict-i">'+verdict.icon+'</span>'
+    +'<div class="verdict '+verdict.cls+'" id="verdictbox"><span class="verdict-i">'+verdict.icon+'</span>'
       +'<span>'+verdict.text+(verdict.sub ? '<span class="verdict-sub">'+verdict.sub+'</span>' : '')+'</span></div>'
   +'</div>'
 
@@ -3487,21 +3621,19 @@ function render(roni, weekly, cachedAt, iod, mjo, mon, out){
     +'</div>'
   +'</div>'
 
-  +'<div class="card farm">'
+  +'<div class="card farm" id="farmcard">'
     +'<div class="cardtitle"><span class="dot"></span>'+tr('farmTitle')+'</div>'
-    +'<p><b>ENSO:</b> '+(ensoAdviceOk ? tr(farmKey) : tr('ensoStaleNote'))
-      +(ensoAdviceOk && stNow && ((stNow.lean==='wet' && phase==='warm') || (stNow.lean==='dry' && phase==='cool'))
+    +'<p><b>ENSO:</b> '+(ensoAdviceOk ? trIrr(farmKey, hold) : tr('ensoStaleNote'))
+      +(ensoAdviceOk && stNow && !hold && ((stNow.lean==='wet' && phase==='warm') || (stNow.lean==='dry' && phase==='cool'))
         ? ' <b>'+tr(stNow.lean==='wet' ? 'farmWarmButWetNow' : 'farmCoolButDryNow')+'</b>' : '')
       +'</p>'
     +(iodFarmLine(iod)
-        ? '<p style="margin-top:9px"><b>IOD:</b> '+iodFarmLine(iod)+'</p>'
+        ? '<p style="margin-top:9px"><b>IOD:</b> '+iodFarmLine(iod, hold)+'</p>'
         : '')
     +(mjoFarmLine(mjo)
-        ? '<p style="margin-top:9px"><b>MJO:</b> '+mjoFarmLine(mjo)+'</p>'
+        ? '<p style="margin-top:9px"><b>MJO:</b> '+mjoFarmLine(mjo, hold)+'</p>'
         : '')
-    +(monsoonFarmLine(mon)
-        ? '<p style="margin-top:9px"><b>'+tr('monShort')+':</b> '+monsoonFarmLine(mon)+'</p>'
-        : '')
+    +'<p style="margin-top:9px"><b>'+tr('monShort')+':</b> '+monsoonFarmLine(mon)+'</p>'
     +'<p style="font-size:11px;color:#92400e;margin-top:10px">'+tr('disclaimer')+'</p>'
   +'</div>'
 
@@ -3510,6 +3642,11 @@ function render(roni, weekly, cachedAt, iod, mjo, mon, out){
   +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
   +'<div class="swver">'+tr('swBuild')+' <span id="swver">'+(SW_RUNNING || '\u2026')+'</span></div>';
 
+  if (monOnly){
+    swapParts(html, ['verdictbox', 'moncard', 'farmcard']);
+    if (document.getElementById('helpoverlay').classList.contains('show')) swapParts(helpContent(), ['helpnow', 'helpmonnow']);
+    return;
+  }
   document.getElementById('app').innerHTML = html;
 
   // Hand the map the same weekly row and the same staleness verdict the cards
@@ -3576,10 +3713,11 @@ function buildShareText(){
     }
   }
   // Monsoon
-  if (s.mon && ageDays(s.mon.date ? Date.parse(s.mon.date+'T00:00:00Z') : 0) <= MAX_AGE_DAYS.monsoon){
+  if (!s.mon) L.push(tr('shareMonsoon')+tr('monNoneShort'));
+  else {
     var stLbl = s.mon.status==='NE'?tr('monNE'):s.mon.status==='SW'?tr('monSW'):tr('monInter');
     var surgeTxt = (s.mon.status==='NE' && s.mon.surge) ? ' — '+tr('monSurgeShort') : '';
-    L.push(tr('shareMonsoon')+stLbl+surgeTxt);
+    L.push(tr('shareMonsoon')+stLbl+surgeTxt+(MON.state==='ok' ? '' : ' ('+shotDate(monTs(s.mon))+')'));
   }
   // the 2-second takeaway
   if (s.verdictText) L.push('👉 '+s.verdictText);
@@ -4064,7 +4202,7 @@ function startOnboarding(){
 // "right now" situation text reflects current data and language.
 function helpContent(){
   var s = HELP_STATE;
-  var nowTxt = s ? situationText(s.phase, s.strength, s.t3, s.roni, s.wk)
+  var nowTxt = s ? situationText(s.phase, s.strength, s.t3, s.roni, s.wk, s.hold)
                  : '';
   // Live IOD "right now" line, only when we have a good current value.
   var iodNow = '';
@@ -4107,7 +4245,7 @@ function helpContent(){
     +'<div class="maptitle">🔄 '+tr('walkerTitle')+'</div>'
     +'<div class="mapwrap">'+walkerDiagram()+'</div>'
     +'<p class="helpnote">'+tr('walkerNormalNote')+'</p>'
-    +(nowTxt?'<p class="nowline"><b>'+tr('helpNow')+'</b>'+nowTxt+'</p>':'')
+    +(nowTxt?'<p class="nowline" id="helpnow"><b>'+tr('helpNow')+'</b>'+nowTxt+'</p>':'')
     +'<div class="outlook">'
       +'<div class="outlook-h">🔭 '+tr('helpOutlookLabel')+'</div>'
       +'<p>'+tr('helpOutlookTxt')+'</p>'
@@ -4141,9 +4279,9 @@ function helpContent(){
     // ---------- Monsoon section ----------
     +'<div class="helpdiv"></div>'
     +'<p>'+tr('helpMon')+'</p>'
-    +(s && s.mon ? '<p class="nowline"><b>'+tr('mjoNowLabel')+'</b>'
-        +(s.mon.status==='NE'?tr('monNE'):s.mon.status==='SW'?tr('monSW'):tr('monInter'))
-        +(s.mon.status==='NE' && typeof s.mon.msi==='number' ? ' · MSI '+s.mon.msi.toFixed(1)+' m/s'+(s.mon.surge?' — '+tr('monSurgeShort'):'') : '')
+    +(s ? '<p class="nowline" id="helpmonnow"><b>'+tr('mjoNowLabel')+'</b>'
+        +(!s.mon ? monGapText(monGap() || 'old') : s.mon.status==='NE'?tr('monNE'):s.mon.status==='SW'?tr('monSW'):tr('monInter'))
+        +(s.mon && s.mon.status==='NE' && typeof s.mon.msi==='number' ? ' · MSI '+s.mon.msi.toFixed(1)+' m/s'+(s.mon.surge?' — '+tr('monSurgeShort'):'') : '')
         +'</p>' : '')
     +'<div class="outlook">'
       +'<div class="outlook-h">🔭 '+tr('monOutlookLabel')+'</div>'
