@@ -13,12 +13,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ENSO">
 <meta name="mobile-web-app-capable" content="yes">
+<script>
+// The reader's text size, set before anything is drawn. See setTextSize().
+try { var fs0 = localStorage.getItem('enso-textsize');
+      if (fs0 === 'l' || fs0 === 'xl') document.documentElement.className = 'fs-' + fs0; } catch(e){}
+</script>
 <style>
   /* ---- One layout for every card ------------------------------------------
      Three text sizes, one gap, one box. Change them here, not card by card.
        --fs-title  card titles and the advice headline
        --fs-text   every sentence, row and button
        --fs-small  second lines under a row label, chart and map labels
+       --k         the reader's Aa setting; every size above follows it
      A card is a stack: title, hint, centred reading (.cardhead), rows (.row),
      then boxes (.box) and notes (.note). The stack sets the spacing, so the
      parts carry no margins of their own. */
@@ -26,9 +32,13 @@
     --bg:#f0f9ff; --card:#ffffff; --ink:#0f172a; --text:#1e293b; --muted:#334155;
     --line:#e2e8f0; --warm:#dc2626; --cool:#2563eb; --neutral:#334155;
     --accent:#0c4a6e; --warm-bg:#fef2f2; --cool-bg:#eff6ff; --neutral-bg:#f8fafc;
-    --fs-title:19px; --fs-text:17px; --fs-small:15px; --fs-num:38px; --fs-hero:54px;
+    --k:1;
+    --fs-title:calc(19px*var(--k)); --fs-text:calc(17px*var(--k)); --fs-small:calc(15px*var(--k));
+    --fs-num:calc(38px*var(--k)); --fs-hero:calc(54px*var(--k));
     --pad:16px; --gap:12px; --r-card:14px; --r-box:10px;
   }
+  html.fs-l{--k:1.125}
+  html.fs-xl{--k:1.25}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{
     margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","WenQuanYi Zen Hei",
@@ -42,19 +52,24 @@
     padding:var(--pad);
     padding-top:calc(var(--pad) + env(safe-area-inset-top));
   }
-  .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-  h1{font-size:var(--fs-title);margin:0;font-weight:700;line-height:1.4}
+  /* One row: title, guide, text size, language. The buttons keep one size, and
+     the title grows with Aa only while it still fits on its line: --hb is what
+     the padding, gap and buttons take, and the longest title is 9.4em wide. */
+  .htop{display:flex;justify-content:space-between;align-items:center;gap:8px;--hb:164px}
+  h1{font-size:min(var(--fs-title),calc((100vw - var(--hb))/9.4));margin:0;font-weight:700;
+    line-height:1.4;white-space:nowrap}
+  @media (max-width:340px){header{padding-left:12px;padding-right:12px} .htop{--hb:156px}}
   .sub{font-size:var(--fs-small);line-height:1.4;margin-top:2px}
-  .hbtns{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .hbtns{display:flex;align-items:center;gap:6px;flex-shrink:0}
   .infobtn{
-    background:none;border:none;padding:0;margin:0;color:#fff;
+    background:none;border:none;padding:9px 6px;margin:0 -6px;color:#fff;
     cursor:pointer;display:flex;align-items:center;line-height:0;
   }
   .infobtn:active{opacity:.6}
   .langbtn{
     background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
-    color:#fff;border-radius:8px;padding:6px 11px;font-size:var(--fs-small);font-weight:600;
-    cursor:pointer;flex-shrink:0;
+    color:#fff;border-radius:8px;padding:0 7px;min-width:38px;height:40px;
+    font-size:16px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex-shrink:0;
   }
   main{padding:var(--gap);max-width:560px;margin:0 auto}
 
@@ -147,6 +162,11 @@
   .card > .axis-row{margin-top:5px}
   .axis-row span{flex:1 1 0;min-width:0;font-size:var(--fs-small);line-height:1.3;
     white-space:nowrap}
+  /* Under the weekly bars a date may take two lines, broken before the day.
+     Under the seasons, six labels share the row: they grow until they'd touch. */
+  .spark-wk + .axis-row span{white-space:normal;overflow-wrap:normal}
+  .axis-row i{display:inline-block;font-style:normal;white-space:nowrap}
+  .spark:not(.spark-wk) + .axis-row span{font-size:min(var(--fs-small),max(15px,4.8vw))}
   .legend{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:var(--fs-small);line-height:1.45}
   .legend i{display:inline-block;width:14px;height:11px;border-radius:2px;
     margin-right:6px;vertical-align:-1px}
@@ -184,6 +204,8 @@
   .help .mapwrap{background:var(--neutral-bg);border:1px solid var(--line);
     border-radius:var(--r-box);padding:8px}
   .help .ninomap{display:block;width:100%;height:auto}
+  /* Text in a drawing: --s is its size, --m how far it can grow in its place. */
+  .ninomap text{font-size:calc(var(--s)*min(var(--k),var(--m)))}
   .help .helpsrc{padding-top:var(--gap);border-top:1px solid var(--line)}
   .help .helpsrc a{color:#0e7490;text-decoration:none}
   .help .qrbox{text-align:center;padding-top:var(--gap);border-top:1px solid var(--line)}
@@ -341,7 +363,7 @@
   .boot{position:fixed;inset:0;background:linear-gradient(135deg,#0c4a6e,#0e7490);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     color:#fff;z-index:99}
-  .boot h2{font-size:20px;margin:14px 0 4px}.boot p{margin:0}
+  .boot h2{font-size:calc(20px*var(--k));margin:14px 0 4px}.boot p{margin:0}
   /* First launch: pick a language (sits above the boot splash) */
   .onboard{position:fixed;inset:0;z-index:100;overflow:auto;
     background:linear-gradient(135deg,#0c4a6e,#0e7490);color:#fff;
@@ -352,7 +374,7 @@
   .ob-top img{width:64px;height:64px;border-radius:14px}
   .ob-top span{font-size:var(--fs-small)}
   .ob-pick{text-align:center;margin-top:auto}
-  .ob-pick h2{font-size:22px;margin:0;line-height:1.35}
+  .ob-pick h2{font-size:calc(22px*var(--k));margin:0;line-height:1.35}
   .ob-pick h2 + h2{font-size:var(--fs-title);font-weight:600}
   .ob-langs{display:flex;flex-direction:column;gap:10px;margin-bottom:auto}
   .ob-langs button{display:flex;justify-content:space-between;align-items:center;width:100%;
@@ -388,17 +410,16 @@
 
 <header>
   <div class="htop">
-    <div>
-      <h1 id="t-title">厄尔尼诺/拉尼娜监测</h1>
-      <div class="sub" id="t-sub">RONI 指数 · 厄尔尼诺与拉尼娜</div>
-    </div>
+    <h1 id="t-title">厄尔尼诺/拉尼娜监测</h1>
     <div class="hbtns">
       <button class="infobtn" id="infobtn" onclick="openHelp()" aria-label="info">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/></svg>
       </button>
-      <button class="langbtn" id="langbtn" onclick="toggleLang()">中</button>
+      <button class="langbtn" id="sizebtn" onclick="toggleTextSize()">Aa</button>
+      <button class="langbtn" id="langbtn" onclick="toggleLang()">中文</button>
     </div>
   </div>
+  <div class="sub" id="t-sub">RONI 指数 · 厄尔尼诺与拉尼娜</div>
 </header>
 
 <main id="app">
@@ -616,6 +637,7 @@ function ramp(a){
 /* ---------- instances ---------- */
 var INST = {};                 // id -> view state
 var DATA = { vals:null, stale:false, week:null };
+var TK = 1;               // the reader's Aa setting, from setTextScale()
 var trFn = function(k){ return k; };
 var langFn = function(){ return 'zh'; };
 
@@ -751,29 +773,28 @@ function buildBase(V){
     if (d) placed.push({ x:d[0]-5, y:d[1]-5, w:10, h:10 }); });
   ctx.textBaseline='middle';
   fs = Math.round(clamp(V.w/24, 12, 15));
-  ctx.font='700 '+fs+'px system-ui,-apple-system,sans-serif';
   for (i=0;i<REGIONS.length;i++){
     r=REGIONS[i];
     var q0=project(V, r.labLon, 0); if (!q0) continue;
+    ctx.font=mapFont(700, fs*TK);
     var qa=project(V, r.labLon, r.latN), qb=project(V, r.labLon, r.latS), half=0;
     if (qa) half=Math.max(half, Math.abs(qa[1]-q0[1]));
     if (qb) half=Math.max(half, Math.abs(qb[1]-q0[1]));
-    var dy=r.side * (half + 4 + fs*(0.8 + r.rank*1.2));
+    var fk=fs*TK, dy=r.side * (half + 4 + fk*(0.8 + r.rank*1.2));
     var name='Niño '+r.id, lx=q0[0];
     // Niño 1+2 is named beside the South America dot, which sits just below it.
     MARKS.forEach(function(m){ var d=project(V, m.lon, m.lat), w=ctx.measureText(name).width;
-      if (d && Math.abs(d[1]-q0[1]-dy) < fs*1.8 && Math.abs(d[0]-lx) < w/2+8) lx=d[0]-w/2-9; });
-    place(ctx, placed, name, lx, q0[1]+dy, r.key ? '#92400e' : '#1e293b', 'center', fs, V.w);
+      if (d && Math.abs(d[1]-q0[1]-dy) < fk*1.8 && Math.abs(d[0]-lx) < w/2+8) lx=d[0]-w/2-9; });
+    place(ctx, placed, name, lx, q0[1]+dy, r.key ? '#92400e' : '#1e293b', 700, fs, V.w);
   }
   fs = Math.round(clamp(V.w/26, 11, 14));
-  ctx.font='600 '+fs+'px system-ui,-apple-system,sans-serif';
   for (i=0;i<MARKS.length;i++){
     q=project(V, MARKS[i].lon, MARKS[i].lat); if (!q) continue;
     ctx.beginPath(); ctx.arc(q[0],q[1],3.5,0,7);
     ctx.fillStyle=MARKS[i].col; ctx.fill();
     ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
-    place(ctx, placed, trFn(MARKS[i].key), q[0], q[1]+MARKS[i].dy*fs,
-          MARKS[i].col, 'center', fs, V.w);
+    place(ctx, placed, trFn(MARKS[i].key), q[0], q[1]+MARKS[i].dy*fs*TK,
+          MARKS[i].col, 600, fs, V.w);
   }
   return { key: baseKey(V), under: U.c, over: O.c };
 }
@@ -799,24 +820,29 @@ function draw(id){
   ctx.drawImage(b.over, 0, 0, V.w, V.h);
 }
 
-// Draw a label at (x,y), nudging it vertically until it clears everything
-// already placed. If no offset is free the label is DROPPED, not overprinted --
-// an unreadable pile of text is worse than a missing name.
-function place(ctx, placed, s, x, y, col, align, fs, maxX){
-  ctx.textAlign = align;
-  var w = ctx.measureText(s).width, h = fs + 4;
-  // Keep the whole name on the canvas; near the edge it used to be cut off.
-  if (align==='center') x = clamp(x, w/2+3, Math.max(w/2+3, maxX-w/2-3));
-  var x0 = align==='right' ? x-w : (align==='left' ? x : x-w/2);
-  var cand = [0, h+2, -(h+2), 2*h+4, -(2*h+4)], i, j, p, r, hit;
-  for (i=0;i<cand.length;i++){
-    r = { x:x0-3, y:y+cand[i]-h/2, w:w+6, h:h };
-    hit = false;
-    for (j=0;j<placed.length;j++){
-      p = placed[j];
-      if (r.x < p.x+p.w && r.x+r.w > p.x && r.y < p.y+p.h && r.y+r.h > p.y){ hit=true; break; }
+// Draw a centred label at (x,y), nudging it vertically until it clears everything
+// already placed. It starts at the reader's Aa size and steps back toward its
+// standard size fs if there is no room. If even that finds no free offset the
+// label is DROPPED, not overprinted -- an unreadable pile of text is worse than
+// a missing name.
+function mapFont(weight, px){ return weight+' '+px+'px system-ui,-apple-system,sans-serif'; }
+function place(ctx, placed, s, x, y, col, weight, fs, maxX){
+  ctx.textAlign = 'center';
+  for (var px=Math.round(fs*TK); px>=fs; px--){
+    ctx.font = mapFont(weight, px);
+    // Keep the whole name on the canvas; near the edge it used to be cut off.
+    var w = ctx.measureText(s).width, h = px + 4, cx = clamp(x, w/2+3, Math.max(w/2+3, maxX-w/2-3));
+    var cand = [0, h+2, -(h+2), 2*h+4, -(2*h+4)], i, j, p, r, hit;
+    if (w+6 > maxX && px > fs) continue;
+    for (i=0;i<cand.length;i++){
+      r = { x:cx-w/2-3, y:y+cand[i]-h/2, w:w+6, h:h };
+      hit = false;
+      for (j=0;j<placed.length;j++){
+        p = placed[j];
+        if (r.x < p.x+p.w && r.x+r.w > p.x && r.y < p.y+p.h && r.y+r.h > p.y){ hit=true; break; }
+      }
+      if (!hit){ placed.push(r); label(ctx, s, cx, y+cand[i], col); return; }
     }
-    if (!hit){ placed.push(r); label(ctx, s, x, y+cand[i], col); return; }
   }
 }
 function label(ctx, s, x, y, col){
@@ -1183,6 +1209,7 @@ function setData(vals, stale, week){
   });
 }
 function setI18n(t){ trFn=t; }
+function setTextScale(k){ if (k === TK) return; TK = k; dataVer++; resizeAll(); }
 function resizeAll(){
   Object.keys(INST).forEach(function(id){
     if (document.getElementById('nmap-'+id)) sizeTo(id);
@@ -1583,7 +1610,7 @@ function drawIso(ctx, V){
 return { markup:markup, mount:mount, setProj:setProj, setView:setView, zoom:zoom,
          SST:SST, _paintSst:paintSst, sstRow:sstRow, sstTick:sstTick,
          openFull:openFull, closeFull:closeFull, fullShell:fullShell, ctlRow:ctlRow,
-         setData:setData, setI18n:setI18n, resizeAll:resizeAll,
+         setData:setData, setI18n:setI18n, setTextScale:setTextScale, resizeAll:resizeAll,
          REGIONS:REGIONS, _ramp:ramp, _cutRing:cutRing, _PROJ:PROJ,
          _rot:rot, _unrot:unrot, _view:inst };
 })();
@@ -1609,7 +1636,7 @@ var THRESH = 0.5; // ±0.5 deg C ONI/RONI El Nino / La Nina threshold
 // later and the toggle keeps working — one tap advances to the next, label
 // shows current language. A string missing a language falls back to English.
 var LANG_CYCLE = ['zh','en','ms'];
-var LANG_LBL   = { zh:'中', en:'EN', ms:'BM' };
+var LANG_LBL   = { zh:'中文', en:'EN', ms:'BM' };
 var LANG_NATIVE = { zh:'中文', en:'English', ms:'Bahasa Melayu' };
 // First launch = nothing of ours in storage yet. Decided once, here, before
 // load() writes its data cache. People who used the app before onboarding
@@ -1686,6 +1713,9 @@ function withTimeout(p, ms, fallback){
 var LAST_LOAD = 0;
 var T = {
   title:      {zh:'厄尔尼诺/拉尼娜监测', en:'ENSO Monitor', ms:'Pemantau ENSO'},
+  fs_m:       {zh:'字号：标准', en:'Text size: standard', ms:'Saiz teks: biasa'},
+  fs_l:       {zh:'字号：大', en:'Text size: large', ms:'Saiz teks: besar'},
+  fs_xl:      {zh:'字号：特大', en:'Text size: extra large', ms:'Saiz teks: sangat besar'},
   sub:        {zh:'RONI 指数 · 厄尔尼诺与拉尼娜', en:'RONI index · El Niño & La Niña', ms:'Indeks RONI · El Niño & La Niña'},
   loading:    {zh:'正在载入 NOAA 数据…', en:'Loading NOAA data…', ms:'Memuatkan data NOAA…'},
   curStatus:  {zh:'当前状态', en:'Current status', ms:'Status semasa'},
@@ -2320,7 +2350,7 @@ function weekDate(d, brief){
   var mon = m ? MONTHS[m[2].toUpperCase()] : undefined;
   if (mon === undefined) return String(d);
   if (!brief) return shotDate(Date.UTC(+m[3], mon, +m[1]));
-  return LANG === 'zh' ? (mon+1)+'月'+(+m[1])+'日' : (+m[1])+' '+monAbbr(mon+1);
+  return LANG === 'zh' ? '<i>'+(mon+1)+'月</i><i>'+(+m[1])+'日</i>' : (+m[1])+' '+monAbbr(mon+1);
 }
 // IOD phase from the DMI value. Standard thresholds: +/-0.4 deg C.
 var IOD_THRESH = 0.4;
@@ -2814,6 +2844,14 @@ function ninoMap(){
   return NinoMap.markup('help');
 }
 
+// Size of one line of text in a drawing. It follows Aa until it fills the room
+// it has (room, in the drawing's own units); the width is estimated per letter.
+// The plain attribute serves the shared picture, which has no stylesheet.
+function svgSize(size, s, room){
+  var em = 0;
+  String(s).split('').forEach(function(c){ em += c > '\u2e7f' ? 1 : c === ' ' ? .3 : .6; });
+  return 'font-size="'+size+'" style="--s:'+size+'px;--m:'+Math.max(1, room/(em*size)).toFixed(3)+'"';
+}
 // Cross-section of the equatorial Pacific showing the Walker Circulation in the
 // EL NIÑO state: Malaysia (left) under the sinking/dry branch, warm water and
 // the rising/rainy branch shifted east to the central Pacific. The closed loop
@@ -2827,7 +2865,7 @@ function walkerDiagram(){  var t=function(k){return tr(k);};
   svg+='<rect x="0" y="'+oceanY+'" width="'+W+'" height="'+(H-oceanY)+'" fill="#dbeafe"/>';
   // warm pool shifted east (right side), cooler water west (left)
   svg+='<rect x="150" y="'+oceanY+'" width="150" height="'+(H-oceanY)+'" fill="#fecaca" opacity="0.7"/>';
-  svg+='<text x="225" y="'+(oceanY+34)+'" font-size="8.5" fill="#b91c1c" text-anchor="middle">'+t('walkerWarm')+'</text>';
+  svg+='<text x="225" y="'+(oceanY+34)+'" '+svgSize(8.5, t('walkerWarm'), 150)+' fill="#b91c1c" text-anchor="middle">'+t('walkerWarm')+'</text>';
   // circulation loop (rectangle-ish with arrows): rise east, flow west aloft,
   // sink west (over Malaysia), flow east at surface.
   var loopTop=skyTop+8, loopL=48, loopR=250;
@@ -2847,13 +2885,13 @@ function walkerDiagram(){  var t=function(k){return tr(k);};
     var rx=loopR-18+i*10;
     svg+='<line x1="'+rx+'" y1="'+(oceanY-30)+'" x2="'+(rx-3)+'" y2="'+(oceanY-14)+'" stroke="#2563eb" stroke-width="1.5"/>';
   }
-  svg+='<text x="'+loopR+'" y="'+(loopTop+22)+'" font-size="8.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">'+t('walkerRise')+'</text>';
+  svg+='<text x="'+loopR+'" y="'+(loopTop+22)+'" '+svgSize(8.5, t('walkerRise'), 130)+' font-weight="bold" fill="#1d4ed8" text-anchor="middle">'+t('walkerRise')+'</text>';
   // dry sun over sinking branch (west, Malaysia)
   svg+='<circle cx="'+loopL+'" cy="'+(loopTop+26)+'" r="7" fill="#f59e0b"/>';
-  svg+='<text x="'+loopL+'" y="'+(loopTop+48)+'" font-size="8.5" font-weight="bold" fill="#a16207" text-anchor="middle">'+t('walkerSink')+'</text>';
+  svg+='<text x="'+loopL+'" y="'+(loopTop+48)+'" '+svgSize(8.5, t('walkerSink'), 92)+' font-weight="bold" fill="#a16207" text-anchor="middle">'+t('walkerSink')+'</text>';
   // location labels under the ocean
-  svg+='<text x="'+loopL+'" y="'+(H-8)+'" font-size="9" font-weight="bold" fill="#0f766e" text-anchor="middle">★ '+t('walkerMY')+'</text>';
-  svg+='<text x="'+loopR+'" y="'+(H-8)+'" font-size="8.5" fill="#334155" text-anchor="middle">'+t('walkerN34')+'</text>';
+  svg+='<text x="'+loopL+'" y="'+(H-8)+'" '+svgSize(9, '★ '+t('walkerMY'), 92)+' font-weight="bold" fill="#0f766e" text-anchor="middle">★ '+t('walkerMY')+'</text>';
+  svg+='<text x="'+loopR+'" y="'+(H-8)+'" '+svgSize(8.5, t('walkerN34'), 136)+' fill="#334155" text-anchor="middle">'+t('walkerN34')+'</text>';
   svg+='</svg>';
   return svg;
 }
@@ -2866,27 +2904,27 @@ function iodMap(){  var t = function(k){ return tr(k); };
     +'<rect x="6" y="70" width="348" height="92" rx="7" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1"/>'
     // equator line + label (label sits on the left, clear of the pole boxes)
     +'<line x1="6" y1="150" x2="354" y2="150" stroke="#0284c7" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>'
-    +'<text x="46" y="160" font-size="8" fill="#0369a1" text-anchor="middle">'+ tr('itczEq') +'</text>'
+    +'<text x="46" y="160" '+svgSize(8, tr('itczEq'), 84)+' fill="#0369a1" text-anchor="middle">'+ tr('itczEq') +'</text>'
     // Africa (west landmass) — labelled inside, below the box
     +'<rect x="10" y="80" width="20" height="64" rx="3" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>'
-    +'<text x="20" y="64" font-size="8.5" fill="#64748b" text-anchor="middle">'+t('iodMapAfrica')+'</text>'
+    +'<text x="20" y="64" '+svgSize(8.5, t('iodMapAfrica'), 40)+' fill="#64748b" text-anchor="middle">'+t('iodMapAfrica')+'</text>'
     // Sumatra (east landmass)
     +'<rect x="330" y="80" width="20" height="64" rx="3" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>'
-    +'<text x="340" y="64" font-size="8.5" fill="#64748b" text-anchor="middle">'+t('iodMapSumatra')+'</text>'
+    +'<text x="340" y="64" '+svgSize(8.5, t('iodMapSumatra'), 40)+' fill="#64748b" text-anchor="middle">'+t('iodMapSumatra')+'</text>'
     // West pole box (neutral teal-blue)
     +'<rect x="44" y="86" width="100" height="44" rx="4" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>'
-    +'<text x="94" y="103" font-size="10" font-weight="bold" fill="#1e40af" text-anchor="middle">'+t('iodMapWest')+'</text>'
-    +'<text x="94" y="116" font-size="7.5" fill="#1e40af" text-anchor="middle">'+t('iodMapWestSub')+'</text>'
+    +'<text x="94" y="103" '+svgSize(10, t('iodMapWest'), 96)+' font-weight="bold" fill="#1e40af" text-anchor="middle">'+t('iodMapWest')+'</text>'
+    +'<text x="94" y="116" '+svgSize(7.5, t('iodMapWestSub'), 96)+' fill="#1e40af" text-anchor="middle">'+t('iodMapWestSub')+'</text>'
     // East pole box (the one near us, emphasized amber)
     +'<rect x="216" y="84" width="100" height="48" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>'
-    +'<text x="266" y="101" font-size="10" font-weight="bold" fill="#92400e" text-anchor="middle">'+t('iodMapEast')+' ★</text>'
-    +'<text x="266" y="114" font-size="7.5" fill="#92400e" text-anchor="middle">'+t('iodMapEastSub')+'</text>'
+    +'<text x="266" y="101" '+svgSize(10, t('iodMapEast')+' ★', 96)+' font-weight="bold" fill="#92400e" text-anchor="middle">'+t('iodMapEast')+' ★</text>'
+    +'<text x="266" y="114" '+svgSize(7.5, t('iodMapEastSub'), 140)+' fill="#92400e" text-anchor="middle">'+t('iodMapEastSub')+'</text>'
     // Malaysia marker (by the east pole)
     +'<circle cx="318" cy="184" r="5" fill="#0f766e"/>'
-    +'<text x="308" y="181" font-size="9" font-weight="bold" fill="#0f766e" text-anchor="end">'+t('iodMapMY')+'</text>'
-    +'<text x="308" y="194" font-size="7.5" fill="#475569" text-anchor="end">'+t('iodMapMYsub')+'</text>'
+    +'<text x="308" y="181" '+svgSize(9, t('iodMapMY'), 300)+' font-weight="bold" fill="#0f766e" text-anchor="end">'+t('iodMapMY')+'</text>'
+    +'<text x="308" y="194" '+svgSize(7.5, t('iodMapMYsub'), 300)+' fill="#475569" text-anchor="end">'+t('iodMapMYsub')+'</text>'
     // footnote
-    +'<text x="180" y="240" font-size="8" fill="#854d0e" text-anchor="middle">★ '+t('iodMapFoot')+'</text>'
+    +'<text x="180" y="240" '+svgSize(8, '★ '+t('iodMapFoot'), 352)+' fill="#854d0e" text-anchor="middle">★ '+t('iodMapFoot')+'</text>'
   +'</svg>';
 }
 
@@ -2934,23 +2972,23 @@ function mjoWheel(mjo, keyBelow){  var t = function(k){ return tr(k); };
     }
     svg+=wedge(a[0],a[1],fill);
     var mid=(a[0]+a[1])/2, lp=pol(mid,(R+rIn)/2);
-    svg+='<text x="'+lp[0].toFixed(1)+'" y="'+(lp[1]+5).toFixed(1)+'" font-size="15" font-weight="bold" fill="#334155" text-anchor="middle">'+ph+'</text>';
+    svg+='<text x="'+lp[0].toFixed(1)+'" y="'+(lp[1]+5).toFixed(1)+'" '+svgSize(15, ph, 30)+' font-weight="bold" fill="#334155" text-anchor="middle">'+ph+'</text>';
   }
   // amplitude=1 inner circle (the "active" threshold). Label sits on its lower
   // rim (not dead-center) so the plotted point never collides with the text.
   svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rIn+'" fill="#fff" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>';
-  svg+='<text x="'+cx+'" y="'+(cy+rIn-5)+'" font-size="9" fill="#475569" text-anchor="middle">amp 1</text>';
+  svg+='<text x="'+cx+'" y="'+(cy+rIn-5)+'" '+svgSize(9, 'amp 1', 31)+' fill="#475569" text-anchor="middle">amp 1</text>';
   // Region labels around the ring. These MUST match the wedge angles above:
   // phases 4-5 (Maritime Continent, us) sit on the RIGHT, 6-7 top, 8-1 left,
   // 2-3 bottom. They were previously rotated a quadrant, so the wheel said the
   // Maritime Continent was at the bottom where phases 2-3 actually are — the
   // opposite of what the same app's advice text and yellow band both say.
-  svg+='<text x="'+cx+'" y="22" font-size="13" fill="#334155" text-anchor="middle">'+t('mjoRegWPac')+'</text>';          // 6-7
-  svg+='<text x="'+cx+'" y="242" font-size="13" fill="#334155" text-anchor="middle">'+t('mjoRegIndian')+'</text>';        // 2-3
-  svg+='<text x="4" y="'+(cy-4)+'" font-size="11" fill="#334155" text-anchor="start">'+t('mjoWhHemA')+'</text>';          // 8-1
-  svg+='<text x="4" y="'+(cy+10)+'" font-size="11" fill="#334155" text-anchor="start">'+t('mjoWhHemB')+'</text>';
-  svg+='<text x="296" y="'+(cy-4)+'" font-size="11" font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarA')+'</text>';  // 4-5 (us)
-  svg+='<text x="296" y="'+(cy+10)+'" font-size="10.5" font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarB')+'</text>';
+  svg+='<text x="'+cx+'" y="22" '+svgSize(13, t('mjoRegWPac'), 290)+' fill="#334155" text-anchor="middle">'+t('mjoRegWPac')+'</text>';          // 6-7
+  svg+='<text x="'+cx+'" y="242" '+svgSize(13, t('mjoRegIndian'), 290)+' fill="#334155" text-anchor="middle">'+t('mjoRegIndian')+'</text>';        // 2-3
+  svg+='<text x="4" y="'+(cy-4)+'" '+svgSize(11, t('mjoWhHemA'), 60)+' fill="#334155" text-anchor="start">'+t('mjoWhHemA')+'</text>';          // 8-1
+  svg+='<text x="4" y="'+(cy+10)+'" '+svgSize(11, t('mjoWhHemB'), 60)+' fill="#334155" text-anchor="start">'+t('mjoWhHemB')+'</text>';
+  svg+='<text x="296" y="'+(cy-4)+'" '+svgSize(11, t('mjoWhMarA'), 60)+' font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarA')+'</text>';  // 4-5 (us)
+  svg+='<text x="296" y="'+(cy+10)+'" '+svgSize(10.5, t('mjoWhMarB'), 60)+' font-weight="bold" fill="#a16207" text-anchor="end">'+t('mjoWhMarB')+'</text>';
   // Written key: the picture and the words now have to agree, and a reader who
   // misreads the ring can still get the mapping right.
   if (!keyBelow){
@@ -3019,12 +3057,13 @@ function itczDiagram(){  var t=function(k){return tr(k);};
   // Malaysia latitude line (fixed, middle-ish)
   var myY=120;
   svg+='<line x1="10" y1="'+myY+'" x2="'+(W-10)+'" y2="'+myY+'" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4 3"/>';
-  svg+='<text x="'+(W-12)+'" y="'+(myY+13)+'" font-size="9" font-weight="bold" fill="#0f766e" text-anchor="end">★ '+t('itczMY')+'</text>';
+  svg+='<text x="'+(W-12)+'" y="'+(myY+13)+'" '+svgSize(9, '★ '+t('itczMY'), 270)+' font-weight="bold" fill="#0f766e" text-anchor="end">★ '+t('itczMY')+'</text>';
   // A label in two lines, broken at its bracket: one line ran off the drawing in Malay.
   function lbl(y, key, on){
     var p = t(key).replace(/\s*([(（])/, '\n$1').split('\n');
-    return '<text font-size="11" fill="'+(on?'#1e3a8a':'#334155')+'" font-weight="'+(on?'bold':'normal')+'">'
-      + p.map(function(s, i){ return '<tspan x="34" y="'+(y+i*13)+'">'+s+'</tspan>'; }).join('')+'</text>';
+    var long = p.reduce(function(a, b){ return b.length > a.length ? b : a; });
+    return '<text '+svgSize(11, long, W-36)+' x="34" y="'+(p.length > 1 ? y+13 : y)+'" fill="'+(on?'#1e3a8a':'#334155')+'" font-weight="'+(on?'bold':'normal')+'">'
+      + p.map(function(s, i){ return '<tspan x="34"'+(p.length > 1 ? ' dy="'+(i ? 1.18 : -1.18)+'em"' : '')+'>'+s+'</tspan>'; }).join('')+'</text>';
   }
   // three band positions: north (y=55), overhead (y=120), south (y=180)
   svg+=band(55,  '#3b82f6', active==='N');
@@ -3790,6 +3829,26 @@ function renderError(e){
     +'<button class="btn" onclick="load()">'+tr('retry')+'</button>';
 }
 
+/* ===================== TEXT SIZE ===================== */
+// Aa in the header: three sizes, one tap each, remembered. The smallest is the
+// standard one. The head script applies the saved size before the first paint.
+var TEXT_SIZES = { m:1, l:1.125, xl:1.25 };
+function textSize(){
+  var m = /\bfs-(l|xl)\b/.exec(document.documentElement.className);
+  return m ? m[1] : 'm';
+}
+function setTextSize(s){
+  document.documentElement.className = s === 'm' ? '' : 'fs-' + s;
+  try { localStorage.setItem('enso-textsize', s); } catch(e){}
+  applyTextSize();
+}
+function toggleTextSize(){ setTextSize({ m:'l', l:'xl', xl:'m' }[textSize()]); }
+// What a stylesheet can't reach: the button's name and the map's own labels.
+function applyTextSize(){
+  document.getElementById('sizebtn').setAttribute('aria-label', tr('fs_' + textSize()));
+  NinoMap.setTextScale(TEXT_SIZES[textSize()]);
+}
+
 /* ===================== LANG ===================== */
 function applyLang(){
   document.documentElement.lang = LANG;
@@ -3797,6 +3856,7 @@ function applyLang(){
   document.getElementById('langbtn').textContent = LANG_LBL[LANG];
   document.getElementById('t-title').textContent = tr('title');
   document.getElementById('t-sub').textContent = tr('sub');
+  applyTextSize();
 }
 // Compose a bilingual-aware WhatsApp snapshot of all five signals from
 // HELP_STATE (set by render). Signals that are unavailable or stale are simply

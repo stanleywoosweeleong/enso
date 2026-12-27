@@ -19,7 +19,7 @@ const WEEKS = ['30SEP', '07OCT', '14OCT', '21OCT', '28OCT', '04NOV', '11NOV', '1
 const weekly = (vals) => WEEKS.map((d, i) => { const v = vals[i % vals.length]; return `${d}2026 25.0 ${v} 26.0 ${v} 27.0 ${v} 28.0 ${v}`; }).join('\n');
 const FEEDS = { roni: RONI, weekly: weekly(['3.6']), mjo: '2026 12 22 0 0.6 1.6 1.71', outlook: JSON.stringify({ ok: true, status: 'El Niño Advisory', issued: '10 December 2026', next: '14 January 2027', synopsis: 'x' }) };
 
-async function open(ctx, lang, feeds = {}){
+async function open(ctx, lang, feeds = {}, before = () => {}){
   const vc = new VirtualConsole(), all = { ...FEEDS, ...feeds };
   const dom = new JSDOM(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, url: 'https://example.test/enso/', beforeParse(w){
     w.localStorage.setItem('enso-lang', lang);
@@ -28,6 +28,7 @@ async function open(ctx, lang, feeds = {}){
     w.fetch = async (u) => { const f = /feed=(\w+)&/.exec(u);
       if (/dmi\.json/.test(u)) return { ok: true, json: async () => ({ ok: true, value: 0.2, date: '2026-12-25', source: 'x' }) };
       if (f && all[f[1]]) return { ok: true, text: async () => all[f[1]] }; throw new TypeError('Failed to fetch'); };
+    before(w);
   } });
   ctx.after(() => dom.window.close());
   await new Promise((r) => setTimeout(r, 80));
@@ -61,8 +62,73 @@ t('the weekly bars stand on their dates unless they point both ways', async (ctx
 
 t('text sizes are set in one place', () => {
   const css = /<style>([\s\S]*?)<\/style>/.exec(HTML)[1], app = css.slice(0, css.indexOf('.boot{'));
-  assert.doesNotMatch(app, /font-size:\s*[\d.]+px/); assert.match(css, /--fs-text:17px/);
+  // The header's own buttons are the one exception: they keep their size so the title keeps its room.
+  assert.doesNotMatch(app.replace(/\.langbtn\{[^}]*\}/, ''), /font-size:\s*[\d.]+px/); assert.match(css, /--fs-text:calc\(17px\*var\(--k\)\)/);
   assert.doesNotMatch(HTML.slice(HTML.indexOf('</style>')), /style="[^"]*font-size/);
+});
+
+// ---- Aa: three text sizes ----
+const NAME = { zh: ['字号：标准', '字号：大', '字号：特大'], en: ['Text size: standard', 'Text size: large', 'Text size: extra large'], ms: ['Saiz teks: biasa', 'Saiz teks: besar', 'Saiz teks: sangat besar'] };
+for (const lang of ['zh', 'en', 'ms']) t(`Aa steps through three sizes, names itself and is remembered: ${lang}`, async (ctx) => {
+  const w = await open(ctx, lang), d = w.document, b = d.getElementById('sizebtn'), html = d.documentElement;
+  assert.equal(b.textContent, 'Aa'); assert.equal(d.getElementById('langbtn').textContent, { zh: '中文', en: 'EN', ms: 'BM' }[lang]);
+  const row = [...d.querySelector('.htop').querySelectorAll('h1,button')].map((x) => x.id);
+  assert.deepEqual(row, ['t-title', 'infobtn', 'sizebtn', 'langbtn'], 'all on the title\'s row');
+  const seen = [[html.className, b.getAttribute('aria-label')]];
+  for (const saved of ['l', 'xl', 'm']){ b.click(); assert.equal(w.localStorage.getItem('enso-textsize'), saved); seen.push([html.className, b.getAttribute('aria-label')]); }
+  assert.deepEqual(seen, [['', NAME[lang][0]], ['fs-l', NAME[lang][1]], ['fs-xl', NAME[lang][2]], ['', NAME[lang][0]]]);
+  const again = await open(ctx, lang, {}, (x) => x.localStorage.setItem('enso-textsize', 'xl'));
+  assert.equal(again.document.documentElement.className, 'fs-xl');
+  assert.equal(again.document.getElementById('sizebtn').getAttribute('aria-label'), NAME[lang][2]);
+  const odd = await open(ctx, lang, {}, (x) => x.localStorage.setItem('enso-textsize', 'huge'));
+  assert.equal(odd.document.documentElement.className, '', 'an unknown saved size is ignored');
+});
+
+t('no text size is smaller than the standard one, and drawings follow Aa', async (ctx) => {
+  const css = /<style>([\s\S]*?)<\/style>/.exec(HTML)[1];
+  assert.deepEqual([...css.matchAll(/--k:([\d.]+)/g)].map((m) => +m[1]), [1, 1.125, 1.25]);
+  const w = await open(ctx, 'ms'); w.openHelp();
+  const texts = [...w.document.querySelectorAll('.ninomap text')]; assert.ok(texts.length > 35);
+  for (const x of texts){
+    const [, s, m] = /--s:([\d.]+)px;--m:([\d.]+)/.exec(x.getAttribute('style')); assert.ok(+m >= 1, x.textContent);
+    assert.equal(x.getAttribute('font-size'), s);
+  }
+});
+
+// Every name on the map stays, whole and apart from the others, at each size.
+t('map names all stay on the map at every size', async (ctx) => {
+  for (const lang of ['zh', 'en', 'ms']){
+    const drawn = [], em = (s) => [...s].reduce((n, c) => n + (c > '\u2e7f' ? 1 : 0.58), 0), px = (f) => +/(\d+(?:\.\d+)?)px/.exec(f)[1];
+    let width = 0;
+    const w = await open(ctx, lang, {}, (x) => {
+      x.HTMLCanvasElement.prototype.getContext = () => { const o = {}; return new Proxy(o, { set: (_, k, v) => (o[k] = v, true),
+        get: (_, k) => k in o ? o[k] : k === 'measureText' ? (s) => ({ width: em(s) * px(o.font) })
+          : k === 'strokeText' ? (s, a, b) => drawn.push({ s, x: a, y: b, px: px(o.font), w: em(s) * px(o.font) }) : () => {} }); };
+      Object.defineProperty(x.HTMLElement.prototype, 'clientWidth', { get: () => width });
+      Object.defineProperty(x.HTMLElement.prototype, 'clientHeight', { get(){ return this.classList.contains('nmapfull-canvas') ? 420 : 0; } });
+    });
+    const full = () => new Promise((r) => { w.NinoMap.openFull('card'); setTimeout(r, 40); });
+    for (width of [286, 318, 356, 396, 900]){
+      let std = [];
+      await full();   // the card's map and the full one are both open, and both redraw
+      for (const s of ['l', 'xl', 'm', 'l', 'xl']){
+        drawn.length = 0; w.setTextSize(s);
+        assert.equal(drawn.length, 10, [lang, width, s] + ': five names on each map');
+        for (const last of [drawn.slice(0, 5), drawn.slice(5)]){
+          const at = [lang, width, s].join(' ');
+          assert.deepEqual(last.map((l) => l.s).sort(), ['Niño 1+2', 'Niño 3', 'Niño 3.4', 'Niño 4', w.tr('mapSA')].sort(), at);
+          last.forEach((a, i) => {
+            assert.ok(a.x - a.w / 2 >= 0 && a.x + a.w / 2 <= width, at + ' cut off: ' + a.s);
+            for (const b of last.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.px + b.px) / 2, at + ' overlap: ' + a.s + ', ' + b.s);
+          });
+        }
+        const size = drawn.map((l) => l.px);
+        if (s === 'm') std = size;
+        else if (std.length) size.forEach((n, i) => assert.ok(n >= std[i] && (drawn[i].s !== 'Niño 3.4' || n > std[i]), [lang, width, s] + ' did not grow: ' + drawn[i].s));
+      }
+      w.setTextSize('m'); w.NinoMap.closeFull();
+    }
+  }
 });
 
 // The offline copy: only the app's own page may be stored as the app.

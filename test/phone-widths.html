@@ -9,6 +9,7 @@
   Shows the app at several phone widths side by side, in a real browser, and
   lists any text that runs out of its card, box, button or screen.
     ?lang=zh|en|ms   &w=320,352,390,430
+    &size=m|l|xl     the Aa button's three sizes
     &show=cards|guide|share|shot|map    which screen
     &state=live|loading|gaps|offline|error|calm|cool    calm: no monsoon surge
   "cool" flips the sign of the readings; it is a layout test, not data.
@@ -27,13 +28,14 @@
 <script>
 var Q = new URLSearchParams(location.search), get = function(k, d, ok){ var v = Q.get(k); return ok.indexOf(v) < 0 ? d : v; };
 var LANG = get('lang', 'zh', ['zh','en','ms']), SHOW = get('show', 'cards', ['cards','guide','share','shot','map']);
+var SIZE = get('size', 'm', ['m','l','xl']);
 var STATE = get('state', 'live', ['live','loading','gaps','offline','error','calm','cool']);
 var WIDTHS = (Q.get('w') || '320,352,390,430').split(',').map(Number).filter(function(n){ return n >= 200 && n <= 1200; });
 
 // Runs inside the app's frame before the app's own script.
-function stage(lang, state){
+function stage(lang, state, size){
   var real = window.fetch.bind(window), S = Storage.prototype, g = S.getItem;
-  S.getItem = function(k){ return k === 'enso-lang' ? lang : k === 'enso-onboarded' ? '1'
+  S.getItem = function(k){ return k === 'enso-lang' ? lang : k === 'enso-textsize' ? size : k === 'enso-onboarded' ? '1'
     : k === 'enso-cache' && state !== 'offline' ? null : g.call(this, k); };
   S.setItem = function(){};
   if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return new Promise(function(){}); };
@@ -68,12 +70,22 @@ function check(win, width){
     root.querySelectorAll('.axis-row').forEach(function(a){ var prev = -1;
       Array.prototype.forEach.call(a.children, function(s){ r.selectNodeContents(s); var q = r.getBoundingClientRect();
         if (q.left < prev + 2) bad.push('chart labels touch: ' + s.textContent); prev = q.right; }); });
+    // Words in a drawing must not run into each other.
+    root.querySelectorAll('svg.ninomap').forEach(function(s){ var q = Array.prototype.map.call(s.querySelectorAll('text'), function(x){ return [x.textContent, x.getBoundingClientRect()]; });
+      q.forEach(function(a, i){ q.slice(i + 1).forEach(function(b){ var x = Math.min(a[1].right, b[1].right) - Math.max(a[1].left, b[1].left), y = Math.min(a[1].bottom, b[1].bottom) - Math.max(a[1].top, b[1].top);
+        if (x > 2 && y > .35 * Math.min(a[1].height, b[1].height)) bad.push('drawing: "' + a[0].slice(0, 20) + '" on "' + b[0].slice(0, 20) + '"'); }); }); });
     // A button that something else covers cannot be tapped.
     if (SHOW !== 'cards') root.querySelectorAll('button').forEach(function(b){ var q = b.getBoundingClientRect(), x = q.left + q.width/2, y = q.top + q.height/2;
       var e = y > 0 && y < win.innerHeight ? d.elementFromPoint(x, y) : b; if (e !== b && !b.contains(e)) bad.push('button covered: ' + b.textContent.slice(0, 20)); });
   });
+  // The header is one row: title on one line, clear of the buttons beside it.
+  var h = d.getElementById('t-title').getBoundingClientRect(), b = d.querySelector('.hbtns').getBoundingClientRect(), hs = parseFloat(win.getComputedStyle(d.getElementById('t-title')).fontSize);
+  r0(d, d.getElementById('t-title')).forEach(function(q){ if (q.right > b.left - 2) bad.push('title touches the buttons'); });
+  if (h.height > hs * 1.6 || b.height > 44) bad.push('header wraps');
+  head.push(width + ':' + hs.toFixed(1));
   return bad;
 }
+var head = [], r0 = function(d, el){ var r = d.createRange(); r.selectNodeContents(el); return Array.prototype.slice.call(r.getClientRects()); };
 function one(html, width){
   var f = document.createElement('iframe'); f.width = width; f.height = 844; f.title = width + ' px';
   document.getElementById('frames').appendChild(f);
@@ -105,9 +117,9 @@ function one(html, width){
   });
 }
 fetch('../index.html?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
-  var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ');<\/script>');
+  var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ',' + JSON.stringify(SIZE) + ');<\/script>');
   return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
-}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE].join(', ') + '\n' + lines.join('\n'); })
+}).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE, 'size ' + SIZE].join(', ') + '\n' + lines.join('\n') + '\ntitle size at each width, ' + head.join(' '); })
   .catch(function(e){ document.getElementById('report').textContent = 'finished with an error: ' + e; });
 </script>
 </body>
