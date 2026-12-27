@@ -121,7 +121,7 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .row .v.status{flex:1 1 auto;text-align:center;text-wrap:balance}
   .row .k{flex-grow:999}
   .status span{display:block}               /* two issued together: one to a line */
-  .status i{font-style:normal;margin-right:-.5em}  /* a closing ） is half empty; without this it looks off centre */
+  .status .cb{padding-left:.5em}            /* ends in ）, whose right half is blank: the same blank on the left */
   /* The top card is a centred reading, so the bulletin there is centred whole. */
   .status-hero .row{flex-direction:column;align-items:center;text-align:center}
   .status-hero .row .k,.status-hero .row .v{flex:none;margin:0;max-width:100%}
@@ -3978,7 +3978,7 @@ function outlookStatusLabel(status){
 // The status for a card's row: see .status in the styles.
 function outlookStatusRow(status){
   return outlookStatusLabel(status).split(' / ').map(function(s){
-    return '<span>' + s.replace(/）$/, '<i>）</i>') + '</span>';
+    return '<span' + (/）$/.test(s) ? ' class="cb"' : '') + '>' + s + '</span>';
   }).join('');
 }
 

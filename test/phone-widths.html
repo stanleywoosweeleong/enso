@@ -67,10 +67,10 @@ function check(win, width){
   if (SHOW === 'cards') ['herocard', 'ronicard'].forEach(function(id){   // NOAA's status, when it has its own line: centred by what is seen
     var v = d.querySelector('#' + id + ' .status'), k = v && v.previousElementSibling, row = v && v.parentNode.getBoundingClientRect(), r = d.createRange();
     if (!v || (id === 'ronicard' && v.getBoundingClientRect().top < k.getBoundingClientRect().bottom - 4)) return;
-    v.querySelectorAll('span').forEach(function(s){ r.selectNodeContents(s); var q = r.getClientRects(), i = s.querySelector('i'), l = Infinity, e = -Infinity;
+    v.querySelectorAll('span').forEach(function(s){ r.selectNodeContents(s); var q = r.getClientRects(), l = Infinity, e = -Infinity;
       [].forEach.call(q, function(x){ l = Math.min(l, x.left); e = Math.max(e, x.right); });
-      if (i) e = i.getBoundingClientRect().right - parseFloat(win.getComputedStyle(i).fontSize) / 2;
-      var off = (l + e) / 2 - (row.left + row.right) / 2; OFF.push(off.toFixed(1)); if (Math.abs(off) > 1.5) bad.push(id + ' status is ' + off.toFixed(1) + ' px off centre'); });
+      if (s.className === 'cb') e -= parseFloat(win.getComputedStyle(s).fontSize) / 2;
+      var off = (l + e) / 2 - (row.left + row.right) / 2; OFF.push(off.toFixed(1)); if (q.length > 1) bad.push(id + ' status breaks onto ' + q.length + ' lines'); if (Math.abs(off) > 1.5) bad.push(id + ' status is ' + off.toFixed(1) + ' px off centre'); });
   });
   if (d.documentElement.scrollWidth > width) bad.push('page scrolls sideways: ' + d.documentElement.scrollWidth);
   (SHOW === 'cards' ? [d.querySelector('header'), top] : [top]).forEach(function(root){
