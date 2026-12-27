@@ -160,6 +160,16 @@ export function buildChecks(proxy, site){
                  note: `${o.value} (W ${o.west} / E ${o.east}) via ${o.source}` };
       } },
 
+    // The monsoon winds, saved every six hours by wind-data.yml. One day, the
+    // same limit as WIND_FILE_MAX_H in the app: past it, every phone goes back to
+    // asking Open-Meteo itself. Dated by when it was really fetched.
+    { name: 'built: monsoon winds', url: S('data/wind.json'), budget: 1,
+      check: t => {
+        const o = JSON.parse(t);
+        if (!o.points || o.points.length !== 5) throw new Error(`${o.points?.length ?? 'no'} points, expected 5`);
+        return { ts: Date.parse(o.fetchedAt), note: `fetched ${o.fetchedAt}, winds to ${o.time[o.time.length - 1]}` };
+      } },
+
     // Kept as a fallback path, so a WARN here is informational: the app no
     // longer depends on it.
     // The Worker SST path nothing reads unless data/ is missing. Wide budget so
