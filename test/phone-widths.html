@@ -67,7 +67,7 @@ function check(win, width){
   if (/^share/.test(SHOW)){   // the share box: whole message, nothing broken over two lines, WhatsApp in sight
     var tx = d.getElementById('sharetxt'), px = d.querySelector('.sharebox'), one1 = function(q){ var n = r0(d, d.querySelector(q)).length; if (n > 1) bad.push(q + ' takes ' + n + ' lines'); }, wa = d.getElementById('shareWa').getBoundingClientRect(), lk = d.querySelector('.wb-link').getBoundingClientRect();
     if (tx.scrollHeight > tx.clientHeight + 1) bad.push('the message is cut'); if (px.scrollWidth > px.clientWidth) bad.push('the share box scrolls sideways');
-    ['.wb-link', '#t-sbWa', '#t-sbPic', '#t-sbCopy', '#sharedlg h2'].forEach(one1);
+    ['.wb-link', '#t-sbWa', '#t-sbPic', '#t-sbCopy', '#t-sbNative', '#sharedlg h2'].forEach(one1);
     if (wa.bottom > win.innerHeight || SHOW === 'sharemenu' && lk.bottom > d.querySelector('.share-btns').getBoundingClientRect().top) bad.push('WhatsApp or Woo Brothers is out of sight'); }
   var sb = d.getElementById('sharebtn');   // Share: in its corner, clear of the title and the badge under it
   if (SHOW === 'cards' && sb){ var s = sb.getBoundingClientRect(), c = d.getElementById('herocard').getBoundingClientRect(), g = d.querySelector('#herocard .phase-badge').getBoundingClientRect(), tt = r0(d, sb.parentNode)[1];
@@ -141,7 +141,7 @@ function one(html, width){
         wait(1500).then(function(){
           if (SHOW === 'guide') win.openHelp();
           if (SHOW === 'sharemenu') d.getElementById('sharebtn').click();
-          if (SHOW === 'share'){ d.getElementById('sharebtn').click(); d.querySelector('.sharebox').scrollTop = 9999; }
+          if (SHOW === 'share'){ d.getElementById('sharebtn').click(); d.getElementById('shareMore').hidden = false; d.querySelector('.sharebox').scrollTop = 9999; }   // as on a phone that has its own share sheet
           if (SHOW === 'shot') win.shareImages();
           if (SHOW === 'map'){ win.NinoMap.openFull('card'); return wait(400).then(function(){ win.NinoMap.SST.show('sst'); return wait(6000); }); }
           return wait(SHOW === 'shot' ? 4000 : 500);

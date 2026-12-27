@@ -252,12 +252,12 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   /* The share box (Woo Brothers standard): QR code, Woo Brothers, the message,
      then the buttons, which stay in sight while the message scrolls. */
   .sharebox{position:relative;padding-bottom:0;text-align:center}
-  .sharebox h2{margin:4px 48px 12px;font-size:var(--fs-title);line-height:1.4;color:var(--ink)}
+  .sharebox h2{margin:4px 48px 12px;font-size:min(var(--fs-title),calc((100vw - 132px)/9.6));line-height:1.4;color:var(--ink)}
   .sharebox .help-x{position:absolute;top:12px;right:12px}
   .qr-box{width:min(180px,48vw);margin:0 auto;padding:4px;background:#fff;
     border:1px solid var(--line);border-radius:var(--r-box)}
   .qr-box svg{display:block;width:100%;height:auto}
-  .share-hint{margin:8px 0 0;text-wrap:balance}
+  .share-hint{margin:8px 0 0;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
   /* The name and address never break: they shrink instead when Aa is large. */
   .wb-row{margin:6px 0 0;line-height:1.5}
   .wb-row span{white-space:nowrap}
