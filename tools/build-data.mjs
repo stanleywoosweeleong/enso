@@ -12,9 +12,9 @@
  *   BoM IOD      — 403 to Cloudflare IPs AND to GitHub runners. Retired
  *                  entirely; the DMI is computed from OISST instead.
  *
- * The GitHub runner reaches both without trouble: it has minutes rather than
- * milliseconds, and it is not on a datacentre range those servers throttle.
- * So the fetching moves here, the result is committed, and the app reads
+ * The GitHub runner has minutes rather than milliseconds, so the fetching moves
+ * here (from NCEI first, then ERDDAP -- see WHERE THE GRID COMES FROM below),
+ * the result is committed, and the app reads
  * static JSON from its own origin — no CORS, no proxy, no timeout, cached by
  * the service worker, and it works offline.
  *
@@ -34,6 +34,21 @@ import path from 'node:path';
 
 const UA = 'Mozilla/5.0 (compatible; ENSO-Monitor-builder/1.0; +https://github.com/stanleywoosweeleong)';
 
+// WHERE THE GRID COMES FROM, and why the producer's own server goes first.
+//
+// Until Dec 2026 the only hosts here were coastwatch and upwell. Those are two
+// names for ERDDAP servers that share one IP BLACKLIST, so they were never
+// independent of each other. GitHub lends each run a random shared address, and
+// some of those addresses are on the list because of other people's traffic.
+// Between 20 Nov and 26 Dec 2026, 15 of 73 runs got nothing from either host: 10
+// on http 403 and 5 because neither host answered at all. Every one was still
+// green, because the run holds the committed frames when it cannot fetch.
+//
+// NCEI makes OISST and publishes it as one file per day. ERDDAP serves copies of
+// those files: same grid cells, same values. So: NCEI first, ERDDAP as a real
+// second route. The two-week-old FINAL product stays last.
+const NCEI = 'https://www.ncei.noaa.gov/thredds/dodsC/OisstBase/NetCDF/V2.1/AVHRR/';
+const NCEI_BACK_DAYS = 10;     // how far back to look for the newest daily file
 const ERDDAP = [
   { name: 'coastwatch', base: 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/' },
   { name: 'upwell',     base: 'https://upwell.pfeg.noaa.gov/erddap/griddap/' },
@@ -56,20 +71,26 @@ const OUT = 'data';
 
 // ERDDAP rate-limits. On 16 Aug 2026 a cold start fetched 12 `anom` frames
 // happily and then got 403 from ALL FOUR sources on the very first `sst`
-// request -- two independent hosts do not fail together, so that is a quota,
-// not an outage. It also explains the Worker flipping between NRT and the
-// final product minutes apart: the budget was sometimes already spent.
+// request. A plain 403 is still treated as a quota and backed off; one that
+// names the blacklist is final, and no amount of waiting lifts it. The Worker
+// was also seen flipping between NRT and the final product minutes apart.
 //
 // So: pace the requests, and cap how many NEW frames one run may fetch. Frames
 // are permanent once written, so a cold start simply finishes over a few runs
 // and steady state is one new frame per variable per day -- two requests.
-const PACE_MS = 2500;          // between ERDDAP requests
+const PACE_MS = 2500;          // between requests, whichever server
 const MAX_NEW_PER_RUN = 6;     // across all variables
 const RATE_LIMIT_BACKOFF_MS = 20000;
 
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const MIN_FRAME_CELLS = 2000;   // a full frame holds ~2580 ocean cells
+
+// Swapped out by the tests so they do not really wait.
+const clock = { sleep: (ms) => new Promise(r => setTimeout(r, ms)) };
+const sleep = (ms) => clock.sleep(ms);
 
 /* ---------------------------------------------------------------- helpers */
+
+const fail = (msg, props) => Object.assign(new Error(msg), props);
 
 async function get(url, { tries = 3, timeout = 60000, headers = {} } = {}){
   let last, rateLimited = false;
@@ -78,39 +99,84 @@ async function get(url, { tries = 3, timeout = 60000, headers = {} } = {}){
     const timer = setTimeout(() => ac.abort(), timeout);
     try {
       const r = await fetch(url, { signal: ac.signal, headers: { 'User-Agent': UA, ...headers } });
-      clearTimeout(timer);
-      if (!r.ok){
-        last = new Error('http ' + r.status);
-        // 403/429 here means quota, not refusal -- the same URL worked a
-        // moment ago. Retrying in four seconds just spends more of it.
-        rateLimited = (r.status === 403 || r.status === 429);
-      }
-      else return await r.text();
-    } catch (e){ clearTimeout(timer); last = e; }
+      if (r.ok) return await r.text();
+      const body = await r.text().catch(() => '');
+      last = fail('http ' + r.status, { status: r.status });
+      // "Not there" and "this address is barred" are answers. Asking again
+      // will not change them, and a barred address asking more looks worse.
+      if (r.status === 404) throw fail(last.message, { status: 404, final: true });
+      if (r.status === 403 && /blacklist/i.test(body))
+        throw fail('http 403 (runner address is on the ERDDAP blacklist)', { status: 403, final: true, barred: true });
+      // Any other 403/429 may be quota -- the same URL worked a moment ago.
+      // Retrying in four seconds just spends more of it.
+      rateLimited = (r.status === 403 || r.status === 429);
+    } catch (e){
+      if (e.final) throw e;
+      last = fail(e.name === 'AbortError' ? 'timeout' : (e.message || String(e)), { unreachable: true });
+      rateLimited = false;
+    } finally { clearTimeout(timer); }
     if (i < tries) await sleep(rateLimited ? RATE_LIMIT_BACKOFF_MS : 4000 * i);
   }
   throw last || new Error('failed');
 }
 
-function packGrid(csv){
-  const nlat = Math.round((LAT1 - LAT0) / STEP) + 1;
-  const nlon = Math.round((LON1 - LON0) / STEP) + 1;
-  const g = new Int16Array(nlat * nlon).fill(FILL);
-  let date = null, n = 0;
+/* Both parsers return { date, rows:[{lat,lon,v}] } with land and gaps dropped.
+ * The date always comes from inside the reply, never from the URL. */
+
+// ERDDAP .csv0: time, depth, lat, lon, value
+function parseErddap(csv){
+  const rows = [];
+  let date = null;
   for (const line of csv.split('\n')){
-    if (!line) continue;
     const c = line.split(',');
     if (c.length < 5) continue;
     if (!date) date = c[0].slice(0, 10);
-    const la = +c[2], lo = +c[3], v = parseFloat(c[4]);
-    if (!isFinite(la) || !isFinite(lo)) continue;
-    const iy = Math.round((la - LAT0) / STEP), ix = Math.round((lo - LON0) / STEP);
+    const lat = +c[2], lon = +c[3], v = parseFloat(c[4]);
+    if (!isFinite(lat) || !isFinite(lon) || !isFinite(v) || v <= -9.98) continue;  // land or gap
+    rows.push({ lat, lon, v });
+  }
+  return { date, rows };
+}
+
+// NCEI THREDDS .ascii of one daily file. Values are packed Int16 in hundredths
+// of a degree (199 = 1.99), fill -999; time is days since 1978-01-01.
+function parseNcei(txt, variable){
+  if (!new RegExp('Int16\\s+' + variable + '\\[').test(txt))
+    throw new Error(`unexpected layout (${variable} is not packed Int16)`);
+  const axis = (name) => {
+    const m = new RegExp('^' + variable + '\\.' + name + '\\[\\d+\\]\\s*\\r?\\n([^\\r\\n]+)', 'm').exec(txt);
+    if (!m) throw new Error('no ' + name + ' axis in the reply');
+    return m[1].split(',').map(Number);
+  };
+  const lats = axis('lat'), lons = axis('lon'), day = axis('time')[0];
+  const rows = [];
+  let lines = 0;
+  for (const m of txt.matchAll(/^\[0\]\[0\]\[(\d+)\],\s*(.+)$/gm)){
+    const vals = m[2].split(',').map(Number);
+    if (vals.length !== lons.length || +m[1] !== lines) throw new Error('grid does not match its axes');
+    lines++;
+    vals.forEach((raw, i) => {
+      if (isFinite(raw) && raw > -998) rows.push({ lat: lats[+m[1]], lon: lons[i], v: raw / 100 });
+    });
+  }
+  if (lines !== lats.length) throw new Error('grid does not match its axes');
+  if (!isFinite(day)) throw new Error('no date in the reply');
+  return { rows, date: iso(new Date(Date.UTC(1978, 0, 1) + Math.floor(day) * 864e5)) };
+}
+
+function packGrid({ date, rows }){
+  const nlat = Math.round((LAT1 - LAT0) / STEP) + 1;
+  const nlon = Math.round((LON1 - LON0) / STEP) + 1;
+  const g = new Int16Array(nlat * nlon).fill(FILL);
+  let n = 0;
+  for (const { lat, lon, v } of rows){
+    const iy = Math.round((lat - LAT0) / STEP), ix = Math.round((lon - LON0) / STEP);
     if (iy < 0 || iy >= nlat || ix < 0 || ix >= nlon) continue;
-    if (!isFinite(v) || v <= -9.98) continue;      // land or gap
     g[iy * nlon + ix] = Math.max(-32000, Math.min(32000, Math.round(v * 100)));
     n++;
   }
-  if (!n) throw new Error('no parsable values (an ERDDAP error page parses to nothing)');
+  // A frame is permanent once written, so a half-blank day must not become one.
+  if (n < MIN_FRAME_CELLS) throw new Error(`only ${n} ocean cells (an error page or a blank day)`);
   return { date, nlat, nlon, points: n,
            data: Buffer.from(g.buffer).toString('base64') };
 }
@@ -126,24 +192,84 @@ async function paced(fn){
   return fn();
 }
 
-async function fetchFrame(variable, dateSel){
-  const q = `${variable}[${dateSel}][(0.0)]`
-    + `[(${LAT0}):${STRIDE}:(${LAT1})][(${LON0}):${STRIDE}:(${LON1})]`;
+// Servers given up on for the rest of this run: barred, or not answering after
+// every retry. Later requests skip them instead of waiting it all out again.
+const down = new Map();
+const noFile = new Set();              // NCEI daily files already found missing
+
+async function ask(server, url){
+  if (down.has(server)) throw new Error(down.get(server) + ', skipped');
+  try { return await paced(() => get(url)); }
+  catch (e){
+    // The two ERDDAP names share one blacklist, so one barred means both are.
+    if (e.barred) for (const h of ERDDAP) down.set(h.name, 'address barred');
+    else if (e.unreachable) down.set(server, 'not answering');
+    throw e;
+  }
+}
+
+async function nceiDay(variable, day, box, suffix){
+  // Cell centres sit at -89.875 + 0.25*row and 0.125 + 0.25*col. Rounding up on
+  // the half is what ERDDAP does with these bounds, so both return the same cells.
+  const row = (lat) => Math.round((lat + 89.875) / 0.25), col = (lon) => Math.round((lon - 0.125) / 0.25);
+  const q = `${variable}[0:1:0][0:1:0]`
+    + `[${row(box.lat0)}:${STRIDE}:${row(box.lat1)}][${col(box.lon0)}:${STRIDE}:${col(box.lon1)}]`;
+  const ymd = day.replace(/-/g, ''), file = `${ymd.slice(0, 6)}/oisst-avhrr-v02r01.${ymd}${suffix}.nc`;
+  if (noFile.has(file)) throw fail('http 404', { status: 404 });
+  let g;
+  try { g = parseNcei(await ask('ncei', `${NCEI}${file}.ascii?${encodeURIComponent(q)}`), variable); }
+  catch (e){ if (e.status === 404) noFile.add(file); throw e; }
+  if (g.date !== day) throw new Error(`the file for ${day} says it is ${g.date}`);
+  return g;
+}
+
+// Newest daily file. Yesterday's appears during the afternoon (UTC), so a 404
+// only means "step back a day"; so does a day that is posted but still blank.
+async function nceiNewest(variable, box, use){
+  let why = 'no file';
+  for (let back = 1; back <= NCEI_BACK_DAYS; back++){
+    const day = iso(new Date(Date.now() - back * 864e5));
+    let g;
+    try { g = await nceiDay(variable, day, box, '_preliminary'); }
+    catch (e){ if (e.status === 404) continue; throw e; }
+    try { return use(g); } catch (e){ why = day + ': ' + e.message; }
+  }
+  throw new Error(`nothing usable in the last ${NCEI_BACK_DAYS} days (${why})`);
+}
+
+/* One grid, from the first source that gives a usable one. `date` is 'last' or
+ * YYYY-MM-DD. `use` turns { date, rows } into the result and throws if the grid
+ * is not good enough, which sends us on to the next source. */
+async function readGrid(variable, date, box, use){
+  const sel = date === 'last' ? '(last)' : `(${date}T12:00:00Z)`;
+  const q = `${variable}[${sel}][(0.0)]`
+    + `[(${box.lat0}):${STRIDE}:(${box.lat1})][(${box.lon0}):${STRIDE}:(${box.lon1})]`;
+  const erddap = (ds) => ERDDAP.map(host => [`oisst-${ds.name}-${host.name}`, async () =>
+    use(parseErddap(await ask(host.name, host.base + ds.id + '.csv0?' + encodeURIComponent(q))))]);
+  const [nrt, final] = DATASETS;
+  const sources = [
+    ['oisst-nrt-ncei', date === 'last' ? () => nceiNewest(variable, box, use)
+                                       : async () => use(await nceiDay(variable, date, box, '_preliminary'))],
+    ...erddap(nrt),
+    // Every near-real-time route first; only then consider the final product.
+    ...(date === 'last' ? [] : [['oisst-final-ncei', async () => use(await nceiDay(variable, date, box, ''))]]),
+    ...erddap(final),
+  ];
   const tried = [];
-  // Every host x the NRT product first; only then consider the final product.
-  for (const ds of DATASETS){
-    for (const host of ERDDAP){
-      const tag = `oisst-${ds.name}-${host.name}`;
-      try {
-        const csv = await paced(() => get(host.base + ds.id + '.csv0?' + encodeURIComponent(q)));
-        if (csv.indexOf(',') < 0) { tried.push(tag + ' not-csv'); continue; }
-        const p = packGrid(csv);
-        return { ...p, variable, source: tag, scale: 100, fill: FILL,
-                 lat0: LAT0, lon0: LON0, step: STEP, ok: true };
-      } catch (e){ tried.push(tag + ' ' + (e.message || e)); }
-    }
+  for (const [tag, read] of sources){
+    try { return { ...await read(), source: tag, tried }; }
+    catch (e){ tried.push(tag + ' ' + (e.message || e)); }
   }
   throw new Error(tried.join(' | '));
+}
+
+const passedOver = (tried) => tried.length ? ` (passed over: ${tried.join(' | ')})` : '';
+
+async function fetchFrame(variable, date){
+  const { tried, ...p } = await readGrid(variable, date,
+    { lat0: LAT0, lat1: LAT1, lon0: LON0, lon1: LON1 }, packGrid);
+  return { frame: { ...p, variable, scale: 100, fill: FILL,
+                    lat0: LAT0, lon0: LON0, step: STEP, ok: true }, tried };
 }
 
 /* ------------------------------------------------------- IOD, computed ---
@@ -157,7 +283,7 @@ async function fetchFrame(variable, dateSel){
  *   DMI = mean SST anomaly over the WEST box  (50-70E, 10S-10N)
  *       - mean SST anomaly over the EAST box  (90-110E, 10S-0)
  *
- * One extra ERDDAP request covers both boxes. This is NOT BoM's published
+ * One extra request covers both boxes. This is NOT BoM's published
  * number: BoM uses its own analysis and baseline, so expect small differences
  * in magnitude. The sign and the crossings of +/-0.4 are what matter, and the
  * app labels it as computed so nobody reads it as BoM's figure.
@@ -176,40 +302,23 @@ function boxMean(rows, box){
   return { mean: sum / n, cells: n };
 }
 
-async function buildDmi(dateSel){
-  // One query spanning both boxes: 10S-10N, 50-110E.
-  const q = `anom[${dateSel}][(0.0)][(-10):${STRIDE}:(10)][(50):${STRIDE}:(110)]`;
-  const tried = [];
-  for (const ds of DATASETS){
-    for (const host of ERDDAP){
-      const tag = `oisst-${ds.name}-${host.name}`;
-      try {
-        const csv = await paced(() => get(host.base + ds.id + '.csv0?' + encodeURIComponent(q)));
-        const rows = [];
-        let date = null;
-        for (const line of csv.split('\n')){
-          const c = line.split(',');
-          if (c.length < 5) continue;
-          if (!date) date = c[0].slice(0, 10);
-          const lat = +c[2], lon = +c[3], v = parseFloat(c[4]);
-          if (!isFinite(lat) || !isFinite(lon) || !isFinite(v) || v <= -9.98) continue;
-          rows.push({ lat, lon, v });
-        }
-        if (rows.length < 50) { tried.push(tag + ' too few cells'); continue; }
-        const w = boxMean(rows, DMI_W), e = boxMean(rows, DMI_E);
-        const dmi = w.mean - e.mean;
-        return {
-          ok: true, value: Math.round(dmi * 100) / 100,
-          west: Math.round(w.mean * 100) / 100,
-          east: Math.round(e.mean * 100) / 100,
-          cells: { west: w.cells, east: e.cells },
-          date, source: tag, computed: true,
-          method: 'DMI = mean OISST anomaly 50-70E,10S-10N minus 90-110E,10S-0 (Saji & Yamagata). Computed here, not BoM\u2019s published value.',
-        };
-      } catch (err){ tried.push(tag + ' ' + (err.message || err)); }
-    }
-  }
-  throw new Error(tried.join(' | '));
+// The boxes are spanned by one query: 10S-10N, 50-110E.
+async function buildDmi(){
+  const { tried, ...dmi } = await readGrid('anom', 'last',
+    { lat0: -10, lat1: 10, lon0: 50, lon1: 110 }, ({ date, rows }) => {
+      if (rows.length < 50) throw new Error('too few cells');
+      const w = boxMean(rows, DMI_W), e = boxMean(rows, DMI_E);
+      if (w.cells < 20 || e.cells < 20) throw new Error(`too few cells (W ${w.cells}, E ${e.cells})`);
+      return {
+        ok: true, value: Math.round((w.mean - e.mean) * 100) / 100,
+        west: Math.round(w.mean * 100) / 100,
+        east: Math.round(e.mean * 100) / 100,
+        cells: { west: w.cells, east: e.cells },
+        date, computed: true,
+        method: 'DMI = mean OISST anomaly 50-70E,10S-10N minus 90-110E,10S-0 (Saji & Yamagata). Computed here, not BoM\u2019s published value.',
+      };
+    });
+  return { dmi, tried };
 }
 
 /* --- BoM: removed ---------------------------------------------------------
@@ -251,6 +360,8 @@ async function writeIfChanged(file, obj){
   return true;
 }
 
+const readJson = async (file) => { try { return JSON.parse(await readFile(file, 'utf8')); } catch { return null; } };
+
 async function main(){
   const variables = (process.env.SST_VARS || 'anom,sst').split(',').map(s => s.trim()).filter(Boolean);
   const perVar = Math.max(2, Math.floor(MAX_NEW_PER_RUN / Math.max(1, variables.length)));
@@ -263,8 +374,8 @@ async function main(){
     // feed runs a day or two behind and guessing asks for frames that do not
     // exist yet.
     budget = perVar;                    // fresh allowance for each variable
-    let newest;
-    try { newest = await fetchFrame(v, '(last)'); }
+    let newest, tried;
+    try { ({ frame: newest, tried } = await fetchFrame(v, 'last')); }
     catch (e){
       // Only fatal when there is nothing at all for this variable. Once frames
       // exist, a rate-limited run is a pause, not a breakage -- the app keeps
@@ -277,13 +388,23 @@ async function main(){
       continue;
     }
 
+    // The servers do not all post a day at the same hour, so a fallback can be
+    // behind what is already committed. Never step the app back to an older day.
+    const indexFile = path.join(OUT, 'sst', `index-${v}.json`);
+    const prev = await readJson(indexFile);
+    let top = { date: newest.date, source: newest.source };
+    if (prev && prev.newest > newest.date){
+      log.push(`note ${v}: ${newest.source} only has ${newest.date}; keeping ${prev.newest} from ${prev.source}`);
+      top = { date: prev.newest, source: prev.source };
+    }
+
     // Build the grid off the snapped anchor, not off `newest` itself.
-    const anchor = snapWeekly(newest.date);
+    const anchor = snapWeekly(top.date);
     const base = Date.parse(anchor + 'T12:00:00Z');
     const dates = [];
     for (let i = 0; i < WEEKS; i++) dates.push(iso(new Date(base - i * 7 * 864e5)));
-    if (anchor !== newest.date){
-      log.push(`note ${v}: newest is ${newest.date}, grid anchored on ${anchor} (weekly phase)`);
+    if (anchor !== top.date){
+      log.push(`note ${v}: newest is ${top.date}, grid anchored on ${anchor} (weekly phase)`);
     }
 
     let wrote = 0, have = 0, deferred = 0;
@@ -293,7 +414,7 @@ async function main(){
       if (budget <= 0){ deferred++; continue; }          // finish on the next run
       try {
         // Reuse the `(last)` payload only when it happens to land on the grid.
-        const f = d === newest.date ? newest : await fetchFrame(v, `(${d}T12:00:00Z)`);
+        const f = d === newest.date ? newest : (await fetchFrame(v, d)).frame;
         await writeFile(file, JSON.stringify(f));
         wrote++; budget--;
       } catch (e){ log.push(`warn ${v} ${d}: ${e.message}`); budget--; }
@@ -309,13 +430,13 @@ async function main(){
       log.push(`FAIL ${v}: no frames on the grid — index left as-is`);
       continue;
     }
-    await writeIfChanged(path.join(OUT, 'sst', `index-${v}.json`), {
-      variable: v, dates: kept, newest: newest.date, source: newest.source,
+    await writeIfChanged(indexFile, {
+      variable: v, dates: kept, newest: top.date, source: top.source,
       lat0: LAT0, lon0: LON0, step: STEP, nlat: newest.nlat, nlon: newest.nlon,
       scale: 100, fill: FILL, builtAt: new Date().toISOString(),
     });
-    log.push(`ok   ${v}: newest ${newest.date} via ${newest.source}, ${wrote} new, ${have} cached, `
-           + `${kept.length} in index${deferred ? `, ${deferred} deferred to the next run` : ''}`);
+    log.push(`ok   ${v}: newest ${top.date} via ${top.source}, ${wrote} new, ${have} cached, `
+           + `${kept.length} in index${deferred ? `, ${deferred} deferred to the next run` : ''}` + passedOver(tried));
   }
 
   // Prune frames nobody will ask for again.
@@ -325,18 +446,19 @@ async function main(){
     if (m && Date.parse(m[1]) < cutoff) await unlink(path.join(OUT, 'sst', f));
   }
 
-  // Computed DMI first -- it works. The BoM scrape is attempted afterwards
-  // only so that if they ever stop blocking CI we notice and can prefer their
-  // published figure again.
   try {
-    const dmi = await buildDmi('(last)');
+    const { dmi, tried } = await buildDmi();
     const file = path.join(OUT, 'dmi.json');
-    let hist = [];
-    try { hist = JSON.parse(await readFile(file, 'utf8')).history || []; } catch {}
-    hist = hist.filter(h => h.date !== dmi.date).concat([{ date: dmi.date, value: dmi.value }])
-               .sort((a, b) => a.date < b.date ? -1 : 1).slice(-26);
-    await writeIfChanged(file, { ...dmi, history: hist, builtAt: new Date().toISOString() });
-    log.push(`ok   dmi: ${dmi.value} (W ${dmi.west} / E ${dmi.east}) ${dmi.date} via ${dmi.source}, ${hist.length} in history`);
+    const prev = await readJson(file);
+    if (prev && prev.ok === true && prev.date > dmi.date){
+      log.push(`note dmi: ${dmi.source} only has ${dmi.date}; keeping ${prev.value} for ${prev.date}` + passedOver(tried));
+    } else {
+      const hist = ((prev && prev.history) || []).filter(h => h.date !== dmi.date)
+        .concat([{ date: dmi.date, value: dmi.value }])
+        .sort((a, b) => a.date < b.date ? -1 : 1).slice(-26);
+      await writeIfChanged(file, { ...dmi, history: hist, builtAt: new Date().toISOString() });
+      log.push(`ok   dmi: ${dmi.value} (W ${dmi.west} / E ${dmi.east}) ${dmi.date} via ${dmi.source}, ${hist.length} in history` + passedOver(tried));
+    }
   } catch (e){
     log.push('warn dmi: ' + (e.message || e));
   }
@@ -357,4 +479,4 @@ async function main(){
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();
 
-export { packGrid, fetchFrame, buildDmi, boxMean, DMI_W, DMI_E };
+export { main, clock, down, noFile, parseErddap, parseNcei, packGrid, fetchFrame, buildDmi, boxMean, DMI_W, DMI_E };
