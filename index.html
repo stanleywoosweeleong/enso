@@ -115,17 +115,25 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .row .v.warm{color:var(--warm)} .row .v.cool{color:var(--cool)}
   .row .v.src{font-weight:500}
   .row .v.advisory{color:#92400e}
-  /* NOAA's status is often as wide as the card. On a line of its own it is
-     centred: there it grows to the full width, while next to its label the label
-     takes the room (999 to 1) and it stays at the right like any other value. */
-  .row .v.status{flex:1 1 auto;text-align:center;text-wrap:balance}
-  .row .k{flex-grow:999}
+  /* NOAA's notice (row() adds .notice to a row that holds a status). The status
+     is often as wide as the card. On a line of its own it is centred under its
+     label, which is centred too; next to its label it stays at the right like any
+     other value. No media query knows which: the label's box takes all the spare
+     room (999 to 1), so it is as wide as the row (100cqi) only when it is alone,
+     and only then may the space in front of the label grow. */
+  .notice{container-type:inline-size}
+  .notice .k{flex:999 1 auto;display:flex}
+  .notice .k::before,.notice .k::after{content:'';flex:1 1 0}
+  .notice .k::before{max-width:0;max-width:clamp(0px,(100% - 100cqi + 1px)*999,50%)}
+  .notice .v{flex:1 1 auto;text-align:center;text-wrap:balance}
+  /* The same space under the notice as over it: the row's own padding, no gap. */
+  .card > .notice + .box,.card > .notice + .verdict{margin-top:0}
   .status span{display:block}               /* two issued together: one to a line */
   .status b{display:inline-block;font-weight:inherit}  /* too wide for one line: break before the bracket, not inside a name */
   .status .cb{padding-left:.5em}            /* ends in ）, whose right half is blank: the same blank on the left */
-  /* The top card is a centred reading, so the bulletin there is centred whole. */
-  .status-hero .row{flex-direction:column;align-items:center;text-align:center}
-  .status-hero .row .k,.status-hero .row .v{flex:none;margin:0;max-width:100%}
+  /* The top card is a centred reading, so the notice there is centred whole. */
+  .status-hero .notice{flex-direction:column;align-items:center;text-align:center}
+  .status-hero .notice .k,.status-hero .notice .v{display:block;flex:none;margin:0;max-width:100%}
   .card.stale .v{color:#64748b !important}
 
   /* ---- The box: one shape, the colour says what kind ---- */
@@ -2587,7 +2595,7 @@ function seasonalVerdict(phase, wkPhase){
 // The two parts that every card repeats. sub = small second line under the label.
 function cardTitle(key){ return '<div class="cardtitle"><span class="dot"></span>'+tr(key)+'</div>'; }
 function row(label, value, cls, sub){
-  return '<div class="row"><span class="k">'+label+(sub ? '<span class="k-sub">'+sub+'</span>' : '')
+  return '<div class="row'+(/\bstatus\b/.test(cls) ? ' notice' : '')+'"><span class="k">'+label+(sub ? '<span class="k-sub">'+sub+'</span>' : '')
     +'</span><span class="v'+(cls ? ' '+cls : '')+'">'+value+'</span></div>';
 }
 

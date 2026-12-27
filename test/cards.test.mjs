@@ -93,6 +93,7 @@ t('the NOAA box says whose words it holds', async (ctx) => {
   const w = await open(ctx, 'zh', say(known, 'Final La Niña Advisory / El Niño Watch'));
   for (const id of ['herocard', 'ronicard'])
     assert.deepEqual([...w.document.querySelectorAll('#' + id + ' .v.status > span')].map((x) => x.textContent), ['拉尼娜最终警报（消退中）', '厄尔尼诺观察（酝酿中）'], 'two at once: one to a line');
+  assert.deepEqual([...w.document.querySelectorAll('.row')].filter((x) => x.classList.contains('notice') !== !!x.querySelector('.v.status')).map((x) => x.textContent), [], 'only a row with a status is a notice');
 });
 
 // ---- NOAA's outlook: the site's file first, the Worker as the backup ----
