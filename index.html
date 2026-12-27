@@ -2027,7 +2027,8 @@ var T = {
   outlookLbl: {zh:'NOAA 官方展望', en:'NOAA outlook', ms:'Tinjauan NOAA'},
   outlookNote:{zh:'（NOAA 原文，每月更新）', en:'(NOAA original text, monthly)', ms:'(teks asal NOAA, bulanan)'},
   outlookNext:{zh:'NOAA 每月发布一次，下一期：{d}', en:'NOAA issues this monthly; next update: {d}', ms:'NOAA menerbitkan ini setiap bulan; kemas kini seterusnya: {d}'},
-  outlookMT:  {zh:'AI 翻译，以英文原文为准（原文见 ⓘ 说明）', en:'AI translation; the English original prevails (see the ⓘ guide)', ms:'Terjemahan AI; teks asal bahasa Inggeris diguna pakai (lihat panduan ⓘ)'},
+  outlookOwn: {zh:'软件译自 NOAA 英文原文，以原文为准（见 ⓘ 说明）', en:'', ms:'Diterjemah oleh aplikasi ini daripada teks Inggeris NOAA; teks asal diguna pakai (lihat panduan ⓘ)'},
+  outlookEn:  {zh:'这是 NOAA 的英文原文。本期措辞软件无法准确翻译，所以不译。', en:'', ms:'Ini teks asal NOAA dalam bahasa Inggeris. Aplikasi ini tidak dapat menterjemah ayat bulan ini dengan tepat.'},
   // --- plain-language helpers ---
   helpToggle: {zh:'这些数字是什么意思？', en:'What do these numbers mean?', ms:'Apakah maksud nombor-nombor ini?'},
   helpClose:  {zh:'收起说明', en:'Close explanation', ms:'Tutup penerangan'},
@@ -3499,16 +3500,313 @@ function parseOutlook(text){
     if (!o || o.ok !== true || !o.status) return null;
     // Undated = cannot age-check = not shown (ageDays -> Infinity).
     if (ageDays(o.issued ? bomDateTs(o.issued) : 0) > 45) return null;
+    // The Worker also sends an AI translation; it is not used (see OutlookText).
     return { status:o.status, synopsis:o.synopsis || null,
-             synopsisZh:o.synopsisZh || null, synopsisMs:o.synopsisMs || null,
              issued:o.issued || null, next:o.next || null };
   } catch(e){ return null; }
 }
-// The synopsis in the current language: the Worker's AI translation when it
-// has one, else NOAA's English. mt says whether a translation is shown.
+/* ===================== NOAA SYNOPSIS IN CHINESE AND MALAY =====================
+   NOAA rewrites its synopsis every month, but always from the same small stock
+   of phrases: a state, how likely, a period, a chance in per cent. This reads
+   those phrases by rule and says them again in Chinese or Malay. It replaced an
+   AI translation that read badly and could change the meaning.
+
+   Two rules keep it honest:
+     1. Every word must be understood. One phrase it does not know, and it gives
+        up on the whole synopsis; the app then shows NOAA's English, marked so.
+     2. Every percentage in the English must be in the result, and no others.
+   To teach it a new phrase, add it here and to test/outlook.test.mjs. */
+var OutlookText = (function(){
+  var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var MS_MON = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+  var M = '(' + MON.join('|') + ')';
+  // How NOAA grades its confidence. "Likely" is 较可能 and not 很可能: NOAA uses it
+  // for chances as low as 55%, and official Chinese keeps 很可能 for "very likely".
+  var LIKELY = {
+    'most likely': ['最可能',   'paling berkemungkinan'],
+    'likely':      ['较可能',   'berkemungkinan'],
+    'favored':     ['较可能',   'lebih berkemungkinan'],
+    'expected':    ['预计会',   'dijangka'],
+    'anticipated': ['预计会',   'dijangka'],
+    'will':        ['会',       'akan'],
+    'may':         ['有可能',   'mungkin']
+  };
+  var L = '(most likely|likely|favored|expected|anticipated)';
+  var STRENGTH = { 'weak':['弱','lemah'], 'moderate':['中等强度','sederhana'], 'strong':['强','kuat'], 'very strong':['极强','sangat kuat'] };
+  var ST = '(weak|moderate|very strong|strong)';
+  var SEASON = { spring:['春','musim bunga'], summer:['夏','musim panas'], fall:['秋','musim luruh'], autumn:['秋','musim luruh'], winter:['冬','musim sejuk'] };
+  var VERB = {
+    strengthen:'up', weaken:'down', persist:'stay', 'continue':'stay', emerge:'come', develop:'come', form:'come', begin:'start'
+  };
+  var V = '(strengthen|weaken|persist|continue|emerge|develop|form|begin)';
+
+  function translate(en, lang){
+    var k = lang === 'zh' ? 0 : lang === 'ms' ? 1 : -1, zh = k === 0;
+    if (k < 0 || !en) return null;
+    var s = String(en).normalize('NFC').replace(/[\u00a0\s]+/g,' ').replace(/\s*[\u2010-\u2015]\s*/g,'-').replace(/ - /g,'-').trim();
+    var pos = 0, FAIL = {};
+    function eat(re){                       // take a phrase off the front, or nothing
+      var m = new RegExp('^(?:' + re + ')', 'i').exec(s.slice(pos));
+      if (!m) return null;
+      // never stop in the middle of a word or number
+      if (/[\w%]$/.test(m[0]) && /^[\w%]/.test(s.slice(pos + m[0].length))) return null;
+      pos += m[0].length; return m;
+    }
+    function need(x){ if (!x) throw FAIL; return x; }
+    function attempt(f){ var p = pos; try { var r = f(); if (r) return r; } catch(e){ if (e !== FAIL) throw e; } pos = p; return null; }
+    function idx(m){ return MON.map(function(x){ return x.toLowerCase(); }).indexOf(m.toLowerCase()); }
+    function low(x){ return x.toLowerCase(); }
+
+    // ---- a state: "a strong-to-very strong El Niño", "La Niña conditions" ----
+    function strength(){
+      var m = eat(ST + '-to-' + ST + ' ');
+      if (m) return zh ? STRENGTH[low(m[1])][0].replace('中等强度','中等') + '至' + STRENGTH[low(m[2])][0] : STRENGTH[low(m[1])][1] + ' hingga ' + STRENGTH[low(m[2])][1];
+      m = eat(ST + ' ');
+      return m ? STRENGTH[low(m[1])][k] : '';
+    }
+    function state(){
+      return attempt(function(){
+        eat('an? '); var g = strength(), m = need(eat('(El Ni[ñn]o|La Ni[ñn]a|ENSO-neutral|Neutral)(?: conditions)?'));
+        var n = low(m[1]).charAt(0) === 'e' && /^el/i.test(m[1]) ? ['厄尔尼诺','El Niño'] : /^la/i.test(m[1]) ? ['拉尼娜','La Niña'] : ['ENSO 中性状态','keadaan ENSO neutral'];
+        if (g && /neutral/i.test(m[1])) throw FAIL;
+        var neutral = /neutral/i.test(m[1]);
+        return { name: zh ? (g ? g + '的' : '') + n[0] : n[1] + (g ? ' ' + g : ''),
+                 as: neutral ? n[k] : zh ? (g ? g + '的' : '') + n[0] + '状态' : 'keadaan ' + n[1] + (g ? ' ' + g : '') };
+      });
+    }
+
+    // ---- a period ----
+    function months(){
+      var y = '(?: (\\d{4}))?', m = eat(M + y + '-' + M + y);
+      if (!m) return null;
+      var a = idx(m[1]), b = idx(m[3]), ya = m[2], yb = m[4], wrap = b < a;
+      if (ya && (!yb || +yb !== +ya + (wrap ? 1 : 0))) throw FAIL;
+      if (yb && wrap && !ya) throw FAIL;     // "November-January 2025": which November?
+      if (zh) return wrap && yb ? ya + '年' + (a+1) + '月至' + yb + '年' + (b+1) + '月'
+                   : (yb ? yb + '年' : '') + (a+1) + '月至' + (wrap ? '次年' : '') + (b+1) + '月';
+      return MS_MON[a] + (wrap && yb ? ' ' + ya : '') + '\u2013' + MS_MON[b] + (yb ? ' ' + yb : '');
+    }
+    function season(){
+      return attempt(function(){
+        eat('the '); var late = eat('(early|late) '), nh = eat('Northern Hemisphere ');
+        var parts = [], m, last;
+        do {
+          var q = parts.length ? eat('(early|late) ') : (eat('(early|late) ') || late);
+          m = need(eat('(spring|summer|fall|autumn|winter)')); last = low(m[1]);
+          var w = SEASON[last][k], e = q && low(q[1]);
+          parts.push(zh ? (e === 'early' ? '初' + w : e === 'late' ? '晚' + w : w + '季') : (e === 'early' ? 'awal ' : e === 'late' ? 'akhir ' : '') + w);
+        } while (parts.length < 2 && eat(' and '));
+        var inner = attempt(function(){ need(eat(' \\(')); var p = need(months()); need(eat('\\)')); return p; });
+        var y = eat(' (\\d{4})(?:-(\\d{2}|\\d{4}))?');
+        if (y && y[2] && (last !== 'winter' || (+y[1] + 1) % 100 !== +y[2] % 100)) throw FAIL;
+        // One winter spans two years; in Chinese it is named by the year it starts in.
+        if (y && !y[2] && last === 'winter') throw FAIL;
+        if (zh) return (y ? y[1] + '年' : '') + (nh ? '北半球' : '') + parts.join('和') + (inner ? '（' + inner + '）' : '');
+        return parts.join(' dan ') + (nh ? ' Hemisfera Utara' : '') + (inner ? ' (' + inner + ')' : '') + (y ? ' ' + y[1] + (y[2] ? '-' + y[2] : '') : '');
+      });
+    }
+    function period(){
+      var m = months(); if (m) return m;
+      m = season(); if (m) return m;
+      if ((m = eat('the end of (?:the year|(\\d{4}))'))) return zh ? (m[1] ? m[1] + '年底' : '年底') : 'akhir tahun' + (m[1] ? ' ' + m[1] : ' ini');
+      if (eat('the next month')) return zh ? '未来一个月内' : 'sebulan akan datang';
+      if (eat('the next couple of months')) return zh ? '未来两个月左右' : 'kira-kira dua bulan akan datang';
+      return null;
+    }
+    // where: "at" (in, during, within), "to" (through, into), "by"
+    function when(){
+      return attempt(function(){
+        var m = need(eat('(in|during|within|through|into|by) ')), w = low(m[1]), least = w === 'through' && eat('at least ');
+        var p = need(period());
+        return { at: /^(in|during|within)$/.test(w) ? 'at' : w === 'by' ? 'by' : 'to', p: p, least: !!least };
+      });
+    }
+    function at(w){ return zh ? (w.at === 'by' ? '到' + w.p + '时' : w.p) : (w.at === 'by' ? 'menjelang ' : /^(musim|awal|akhir)/.test(w.p) ? 'pada ' : /^(kira|sebulan)/.test(w.p) ? 'dalam ' : 'pada ') + w.p; }
+    function upto(w){ return zh ? (w.least ? '至少' : '') + '持续到' + w.p : 'berterusan ' + (w.least ? 'sekurang-kurangnya ' : '') + 'hingga ' + w.p; }
+
+    // ---- a chance: "82% chance", "a greater than 90% chance" ----
+    function chance(){
+      return attempt(function(){
+        var stay = eat('remaining '); if (!stay) eat('an? ');
+        var over = eat('(?:greater|more) than '); if (over) eat('an? ');
+        var m = need(eat('(\\d{1,3})% chance'));
+        if (+m[1] > 100 || (stay && !over)) throw FAIL;
+        return { n: m[1] + '%', over: !!over, stay: !!stay };
+      });
+    }
+    function cz(c){                          // "几率为82%", after a subject or alone
+      if (zh) return '几率' + (c.stay ? '一直高于' + c.n : c.over ? '高于' + c.n : '为' + c.n);
+      return 'kebarangkalian ' + (c.stay ? 'kekal melebihi ' : c.over ? 'melebihi ' : '') + c.n;
+    }
+    function bracket(){                      // "(82% chance in May-July 2026)"
+      return attempt(function(){
+        need(eat(' \\(')); eat('with ');
+        var c = need(chance()), w = null, more = '';
+        if (eat(' ')){
+          if (eat('of ')){                   // "(48% chance of Neutral and 41% chance of La Niña in ...)"
+            var a = need(state()); need(eat(' and ')); var c2 = need(chance()); need(eat(' of ')); var b = need(state()); need(eat(' '));
+            w = need(when()); if (w.at !== 'at' || c.over || c2.over) throw FAIL;
+            more = zh ? w.p + a.name + '的几率为' + c.n + '，' + b.name + '为' + c2.n : at(w) + ', ' + a.name + ' ' + c.n + ' dan ' + b.name + ' ' + c2.n;
+          } else { w = need(when()); if (w.at !== 'at') throw FAIL; }
+        }
+        need(eat('\\)'));
+        return zh ? '（' + (more || (w ? w.p + '的' : '') + cz(c)) + '）' : ' (' + (more || cz(c) + (w ? ' ' + at(w) : '')) + ')';
+      }) || '';
+    }
+
+    // ---- a verb with its period. h: how likely, already in the language ----
+    function verb(h){
+      var g = eat('gradually '), v = need(eat(V)), kind = VERB[low(v[1])], soon = eat(' soon');
+      var w = attempt(function(){ need(eat(' ')); return when(); }), span = null;
+      if (!w && (span = eat(' for the next several (months|seasons)'))) span = low(span[1]);
+      return phrase(h, kind, !!g, soon, w, span) + bracket() + orAt();
+    }
+    function orAt(){                         // "... or July-September (69% chance)"
+      return attempt(function(){ need(eat(' or ')); var p = need(period()), b = need(bracket()); return (zh ? '，或在' + p : ', atau pada ' + p) + b; }) || '';
+    }
+    function phrase(h, kind, slow, soon, w, span){
+      var word = { up:['增强','mengukuh'], down:['减弱','melemah'], stay:['持续','berterusan'], come:['出现','muncul'], start:['开始','bermula'] }[kind][k];
+      if (slow) word = zh ? '逐渐' + word : word + ' secara beransur-ansur';
+      if (soon && kind !== 'come') throw FAIL;
+      if (span){
+        if (kind !== 'stay') throw FAIL;
+        return zh ? h + '在未来几' + (span === 'months' ? '个月' : '季') + '持续' : h + ' berterusan untuk beberapa ' + (span === 'months' ? 'bulan' : 'musim') + ' akan datang';
+      }
+      if (!w) return zh ? h + (soon ? '很快' : '') + word : h + ' ' + word + (soon ? ' tidak lama lagi' : '');
+      if (w.at === 'to'){
+        if (kind === 'stay') return zh ? h + upto(w) : h + ' ' + upto(w);
+        if (kind === 'up' && !w.least) return zh ? h + '一直' + word + '到' + w.p : h + ' ' + word + ' hingga ' + w.p;
+        if (kind === 'down' && !w.least) return zh ? h + '在' + w.p + '期间' + word : h + ' ' + word + ' sepanjang ' + w.p;
+        throw FAIL;
+      }
+      if (soon) throw FAIL;
+      return zh ? h + (w.at === 'by' ? at(w) : '在' + w.p) + word : h + ' ' + word + ' ' + at(w);
+    }
+    function be(h, S, w){                    // "S is favored in/through P"
+      if (w.at === 'to') return zh ? S.name + h + upto(w) : S.name + ' ' + h + ' ' + upto(w);
+      return zh ? at(w) + h.replace(/会$/, '') + '处于' + S.as : S.as + ' ' + h + ' ' + at(w);
+    }
+    function turn(h, a, b, w){               // a transition
+      if (w.at === 'to') throw FAIL;
+      return zh ? (w.at === 'by' ? at(w) + h : h + '在' + w.p) + (a ? '从' + a.name : '') + '转为' + b.name
+                : (a ? 'peralihan daripada ' + a.name + ' kepada ' : 'peralihan kepada ') + b.name + ' ' + h + ' berlaku ' + at(w);
+    }
+    function how(m){ return LIKELY[low(m[1])][k]; }
+
+    // ---- what follows a state: "is likely to emerge soon (...) and continue ..." ----
+    function predicate(S){
+      var h = '', m, first = true, out = '';
+      while (true){
+        var part;
+        if (first && (m = eat(' continues to (strengthen|weaken)'))) part = S.name + (zh ? '继续' : ' terus ') + (low(m[1]) === 'strengthen' ? (zh ? '增强' : 'mengukuh') : (zh ? '减弱' : 'melemah'));
+        else if (first && (m = eat(' is (gradually )?(strengthening|weakening)'))) part = S.name + (zh ? '正在' + (m[1] ? '逐渐' : '') : ' sedang ') + (low(m[2]) === 'strengthening' ? (zh ? '增强' : 'mengukuh') : (zh ? '减弱' : 'melemah')) + (!zh && m[1] ? ' secara beransur-ansur' : '');
+        else if (first && eat(' (?:continues|persists)')) part = S.name + (zh ? '仍在持续' : ' masih berterusan');
+        else if (first && eat(' (?:is|are) present')) part = zh ? '目前处于' + S.as : 'Kini dalam ' + S.as;
+        else if ((m = eat((first ? ' (?:is|are) ' : ' (?:(?:is|are) )?') + L + ' to '))){ h = how(m); part = (first ? S.name + (zh ? '' : ' ') : '') + verb(h); }
+        else if (first && (m = eat(' (?:is|are) ' + L + '(?= but chances decrease to )'))) part = zh ? '仍' + how(m) + '为' + S.name : S.name + ' masih ' + how(m);
+        else if ((m = eat((first ? ' (?:is|are) ' : ' (?:(?:is|are) )?') + L + ' '))){
+          h = how(m); var w = need(when());
+          part = (first ? be(h, S, w) : w.at === 'to' ? (zh ? h : h + ' ') + upto(w) : fail()) + bracket();
+        }
+        else if ((m = eat(' (will|may) '))){ h = how(m); part = (first ? S.name + (zh ? '' : ' ') : '') + verb(h); }
+        else if (!first && h && eat(' ')) part = verb(zh ? '' : '').trim();   // "and persist into ...", same likelihood
+        else throw FAIL;
+        out += (first ? '' : zh ? '，并' : ' dan ') + part;
+        first = false;
+        if (!attempt(function(){ need(eat(',? and')); return /^ /.test(s.slice(pos)); })) break;
+      }
+      return out;
+    }
+    function fail(){ throw FAIL; }
+
+    // ---- what a sentence can open with ----
+    function main(){
+      var a, b, c, m, w;
+      if (eat('a transition from ')){
+        a = need(state()); need(eat(' to ')); b = need(state()); m = need(eat(' is ' + L + ' ')); w = need(when());
+        return turn(how(m), a, b, w) + bracket();
+      }
+      if (eat('there is ')){
+        c = need(chance()); need(eat(' of ')); a = need(state()); w = attempt(function(){ need(eat(' ')); return when(); });
+        if (w && w.at !== 'at') throw FAIL;
+        return zh ? (w ? w.p : '') + '处于' + a.as + '的' + cz(c) : 'terdapat ' + cz(c) + ' untuk ' + a.as + (w ? ' ' + at(w) : '');
+      }
+      a = need(state());
+      return predicate(a);
+    }
+    // ---- what can follow a comma ----
+    function tail(){
+      var a, c, m, w, h;
+      if (eat(',? before weakening ')){ w = need(when()); if (w.at !== 'to' || w.least) throw FAIL;
+        return zh ? '，之后在' + w.p + '期间减弱' : ', sebelum melemah sepanjang ' + w.p; }
+      if (eat(' before reverting to ')){ a = need(state()); return zh ? '，之后恢复为' + a.name : ' sebelum kembali kepada ' + a.name; }
+      if (eat(', followed by ')){
+        c = need(chance()); need(eat(' of a transition to ')); a = need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+        return zh ? '，随后在' + w.p + '转为' + a.name + '的' + cz(c) : ', diikuti ' + cz(c) + ' untuk peralihan kepada ' + a.name + ' ' + at(w);
+      }
+      if (eat(', decreasing to ')){ c = need(chance()); need(eat(' ')); w = need(when()); if (w.at !== 'at' || c.over || c.stay) throw FAIL;
+        return zh ? '，' + w.p + '降至' + c.n : ', menurun kepada ' + c.n + ' ' + at(w); }
+      if (eat(' but chances decrease to ')){ m = need(eat('(\\d{1,2})% ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+        return zh ? '，但' + w.p + '的几率降至' + m[1] + '%' : ', tetapi kebarangkalian menurun kepada ' + m[1] + '% ' + at(w); }
+      if (!eat(',? with ')) return null;
+      var pre = zh ? '，' : ', dengan ';
+      if ((m = eat('chances exceeding (\\d{1,2})% '))){ w = need(when()); if (w.at !== 'to' || w.least) throw FAIL;
+        return zh ? '，直到' + w.p + '几率都高于' + m[1] + '%' : pre + 'kebarangkalian melebihi ' + m[1] + '% hingga ' + w.p; }
+      if (eat('equal chances of ')){ a = need(state()); need(eat(' and ')); m = need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+        return zh ? '，' + w.p + a.name + '与' + m.name + '的几率相同' : pre + 'kebarangkalian yang sama antara ' + a.name + ' dan ' + m.name + ' ' + at(w); }
+      if (eat('a transition to ')){
+        a = need(state()); m = need(eat(' ' + L + ' ')); w = need(when());
+        return (zh ? '，' : pre) + turn(how(m), null, a, w) + bracket();
+      }
+      if ((c = chance())){
+        if (eat(' (?:that )?it will persist ')){ w = need(when()); if (w.at !== 'to') throw FAIL; return zh ? '，' + upto(w) + '的' + cz(c) : pre + cz(c) + ' untuk ' + upto(w); }
+        if (eat(' of ')){
+          var ev = attempt(function(){ eat('an? '); var g = need(strength()); need(eat('event')); return g; });
+          a = ev ? null : need(state()); need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+          if (ev) return zh ? '，' + w.p + '达到' + ev + '级别的' + cz(c) : pre + cz(c) + ' untuk mencapai tahap ' + ev + ' ' + at(w);
+          return zh ? '，' + w.p + '处于' + a.as + '的' + cz(c) : pre + cz(c) + ' untuk ' + a.as + ' ' + at(w);
+        }
+        need(eat(' ')); w = need(when()); if (w.at !== 'at') throw FAIL;
+        return zh ? '，' + w.p + '的' + cz(c) : pre + cz(c) + ' ' + at(w);
+      }
+      a = need(state());
+      if (eat(' (?:or) ')){ m = need(state()); need(eat(' equally likely thereafter')); return zh ? '，之后' + a.name + '与' + m.name + '的几率相同' : ', selepas itu ' + a.name + ' dan ' + m.name + ' sama berkemungkinan'; }
+      m = need(eat(' ' + L + ' ')); h = how(m);
+      var sep = zh ? '，' : ', manakala ';
+      if (eat('(?:persisting|continuing) ')){ w = need(when()); if (w.at !== 'to') throw FAIL; return sep + a.name + (zh ? '' : ' ') + phrase(h, 'stay', false, null, w, null) + bracket(); }
+      if (eat('to ')){
+        var o = sep + a.name + (zh ? '' : ' ') + verb(h);
+        while (attempt(function(){ return eat(' and '); })) o += (zh ? '，并' : ' dan ') + verb('').trim();
+        return o;
+      }
+      w = need(when());
+      return sep + be(h, a, w) + bracket();
+    }
+    function sentence(){
+      var lead = '', w;
+      if ((w = attempt(function(){ need(eat('In ')); pos -= 3; var x = need(when()); need(eat(', ')); return x; }))) lead = zh ? w.p + '，' : 'Pada ' + w.p + ', ';
+      else if (eat('Thereafter, ')) lead = zh ? '此后，' : 'Selepas itu, ';
+      var out = lead + main(), t;
+      while ((t = tail())) out += t;
+      need(eat('\\.(?= |$)') || pos === s.length); eat(' ');
+      return zh ? out.replace(/([\u4e00-\u9fff])ENSO/g, '$1 ENSO') + '。' : out.charAt(0).toUpperCase() + out.slice(1) + '.';
+    }
+
+    try {
+      var res = [];
+      while (pos < s.length) res.push(sentence());
+      var text = res.join(zh ? '' : ' '), pct = function(x){ return (x.match(/\d+%/g) || []).sort().join(); };
+      return res.length && pct(text) === pct(s) ? text : null;
+    } catch(e){ if (e === FAIL) return null; throw e; }
+  }
+  return { translate: translate };
+})();
+// The synopsis in the current language, and the line that says whose words it is:
+// this app's translation, or NOAA's English when that cannot be done exactly.
 function outlookSynopsis(out){
-  var t = LANG==='zh' ? out.synopsisZh : LANG==='ms' ? out.synopsisMs : null;
-  return { text: t || out.synopsis, mt: !!t };
+  if (LANG === 'en') return { text: out.synopsis, by: '' };
+  var t = OutlookText.translate(out.synopsis, LANG);
+  return { text: t || out.synopsis, by: tr(t ? 'outlookOwn' : 'outlookEn') };
 }
 // NOAA writes dates as "8 October 2026"; show them in the current language.
 function outDate(s){ return (s && shotDate(bomDateTs(s))) || s || ''; }
@@ -3539,7 +3837,9 @@ function outlookStatusLabel(status){
   if (!map || !status) return status;
   // normalise: lowercase, strip the ñ accent so both "Niño" and "Nino" match
   var key = status.toLowerCase().replace(/\u00f1/g, 'n').replace(/\s+/g, ' ').trim();
-  return map[key] || status; // unknown -> English original
+  // NOAA can issue two at once: "La Niña Advisory / El Niño Watch".
+  var parts = key.split(/ ?\/ ?/).map(function(k){ return map[k]; });
+  return parts.every(Boolean) ? parts.join(' / ') : status; // unknown -> English original
 }
 
 /* ===================== RENDER ===================== */
@@ -3745,7 +4045,7 @@ function render(roni, weekly, cachedAt, iod, out, ownOnly){
               +outlookSynopsis(out).text
               +(out.issued?' ('+outDate(out.issued)+')':'')
               +(out.next?'<span class="box-sub">'+tr('outlookNext').replace('{d}', outDate(out.next))+'</span>':'')
-              +(outlookSynopsis(out).mt ? '<span class="box-sub">'+tr('outlookMT')+'</span>' : '')
+              +(outlookSynopsis(out).by ? '<span class="box-sub">'+outlookSynopsis(out).by+'</span>' : '')
             +'</div>' : '')
         : '')
   +'</div>'

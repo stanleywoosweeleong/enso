@@ -81,6 +81,18 @@ for (const lang of ['zh', 'en', 'ms']) t(`Share in the header is the one way to 
   assert.equal(o2.querySelectorAll('button').length, 1); assert.ok(o2.textContent.includes(none.tr('shareNotYet')));
 });
 
+t('the NOAA box says whose words it holds', async (ctx) => {
+  const say = (synopsis, status = 'El Niño Advisory') => ({ outlook: JSON.stringify({ ok: true, status, issued: '10 December 2026', next: '14 January 2027', synopsis, synopsisZh: 'AI中文', synopsisMs: 'AI Melayu' }) });
+  const known = 'El Niño is likely to persist through January-March 2027 (81% chance).', odd = 'El Niño may surprise us in 2027.';
+  for (const lang of ['zh', 'ms', 'en']) for (const s of [known, odd]) {
+    const w = await open(ctx, lang, say(s)), text = w.document.getElementById('app').textContent, own = lang !== 'en' && s === known;
+    assert.equal(text.includes(s), !own, lang + ' ' + s); assert.ok(!/AI中文|AI Melayu/.test(text));
+    if (lang !== 'en') { assert.equal(text.includes(w.tr('outlookOwn')), own); assert.equal(text.includes(w.tr('outlookEn')), !own); }
+  }
+  const w = await open(ctx, 'zh', say(known, 'Final La Niña Advisory / El Niño Watch'));
+  assert.ok(w.document.getElementById('app').textContent.includes('拉尼娜最终警报（消退中） / 厄尔尼诺观察（酝酿中）'));
+});
+
 // ---- Aa: three text sizes ----
 const NAME = { zh: ['字号：标准', '字号：大', '字号：特大'], en: ['Text size: standard', 'Text size: large', 'Text size: extra large'], ms: ['Saiz teks: biasa', 'Saiz teks: besar', 'Saiz teks: sangat besar'] };
 for (const lang of ['zh', 'en', 'ms']) t(`Aa steps through three sizes, names itself and is remembered: ${lang}`, async (ctx) => {
