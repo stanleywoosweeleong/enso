@@ -261,22 +261,28 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .qr-box svg{display:block;width:100%;height:auto}
   /* Chinese breaks only where the text allows it, never inside a word. */
   .share-hint{flex:1;min-width:0;margin:0;line-height:1.5;word-break:keep-all;
-    font-size:min(var(--fs-text),calc((100vw - 176px)/8.1))}
+    font-size:clamp(17px,calc((100vw - 176px)/9.5),var(--fs-text))}
+  .share-hint:lang(zh){font-size:min(var(--fs-text),calc((100vw - 176px)/8.1))}
   /* The name and address never break: they shrink instead when Aa is large. */
   .wb-row{margin:10px 0 0;line-height:1.5}
   .wb-row span{white-space:nowrap}
   .wb-link{white-space:nowrap;font-weight:700;color:var(--accent);
     font-size:min(var(--fs-text),calc((100vw - 2*var(--pad))/16.5))}
-  .share-lbl{display:block;margin:10px 0 6px;font-weight:700;color:var(--ink)}
+  .share-lbl{display:block;margin:10px 0 6px;font-weight:700;color:var(--ink);
+    font-size:clamp(17px,calc((100vw - 34px)/17.9),var(--fs-text))}
   .share-btns{position:relative;flex:none;display:flex;flex-wrap:wrap;gap:8px;background:var(--card);
-    padding:2px var(--pad) max(var(--gap),env(safe-area-inset-bottom,0px))}
+    padding:4px var(--pad) max(var(--gap),env(safe-area-inset-bottom,0px))}
   /* Text fades out as it goes under the buttons. */
   .share-btns::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;
     background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
   .share-btns .btn{margin:0;text-decoration:none;padding:6px 4px;gap:6px;flex:1 1 auto;width:auto;white-space:nowrap}
   .share-btns .btn[hidden]{display:none}
   .share-btns .btn.wide{flex-basis:100%;gap:10px}
-  .share-btns .btn:not(.wide){font-size:min(var(--fs-text),calc((100vw - 100px)/12.8))}
+  /* Picture, Copy link and More share one row at every text size. */
+  .share-btns .btn:not(.wide){font-size:min(var(--fs-text),calc((100vw - 106px)/13.5))}
+  .share-btns .btn:lang(zh):not(.wide){font-size:min(var(--fs-text),calc((100vw - 106px)/11.4))}
+  @media (max-width:339px){#sharePic svg{display:none}
+    .share-btns .btn:not(.wide){font-size:min(var(--fs-text),calc((100vw - 78px)/13.5))}}
   .share-status{flex:1 0 100%;margin:0;text-align:center;font-weight:600;color:#166534}
   .share-status:empty{display:none}
   .share-status.err{color:#b91c1c}
