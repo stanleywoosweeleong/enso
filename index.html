@@ -264,7 +264,7 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .wb-link{white-space:nowrap;font-weight:700;color:var(--accent);
     font-size:min(var(--fs-text),calc((100vw - 2*var(--pad))/16.5))}
   .share-lbl{display:block;margin:var(--gap) 0 6px;text-align:left;font-weight:700;color:var(--ink)}
-  .share-btns{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  .share-btns{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,1fr);
     gap:8px;margin:0 calc(-1*var(--pad));background:var(--card);border-top:1px solid var(--line);
     padding:var(--gap) var(--pad) calc(var(--gap) + env(safe-area-inset-bottom,0px))}
   .share-btns .btn{margin:0;text-decoration:none;padding:6px 8px}
