@@ -1,0 +1,10 @@
+{
+ "ok": true,
+ "source": "NOAA CPC",
+ "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml",
+ "fetchedAt": "2026-12-27T06:26:49.331Z",
+ "issued": "10 December 2026",
+ "next": "14 January 2027",
+ "status": "El Niño Advisory",
+ "synopsis": "A strong-to-very strong El Niño is likely through January-March 2027 (remaining greater than an 81% chance), before weakening through the Northern Hemisphere spring."
+}
