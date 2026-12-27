@@ -54,9 +54,10 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   }
   /* One row: title, guide, text size, language. The buttons keep one size, and
      the title grows with Aa only while it still fits on its line: --hb is what
-     the padding, gap and buttons take, and the longest title is 9.4em wide. */
-  .htop{display:flex;justify-content:space-between;align-items:center;gap:8px;--hb:164px}
-  h1{font-size:min(var(--fs-title),calc((100vw - var(--hb))/9.4));margin:0;font-weight:700;
+     the padding, gap and buttons take, --te how many em wide the title is. */
+  .htop{display:flex;justify-content:space-between;align-items:center;gap:8px;--hb:164px;--te:9.4}
+  html[lang=en] .htop,html[lang=ms] .htop{--te:8.2}
+  h1{font-size:min(var(--fs-title),calc((100vw - var(--hb))/var(--te)));margin:0;font-weight:700;
     line-height:1.4;white-space:nowrap}
   @media (max-width:340px){header{padding-left:12px;padding-right:12px} .htop{--hb:156px}}
   .sub{font-size:var(--fs-small);line-height:1.4;margin-top:2px}
@@ -302,6 +303,8 @@ try { var fs0 = localStorage.getItem('enso-textsize');
   .nmapfull-ctl{overflow-x:hidden}
   .nmapfull-ctl .mapctl{flex-wrap:wrap;min-width:0}
   .nmapfull-ctl .mapctl-z{flex-wrap:nowrap}   /* the hint sits beside the zoom, not under it */
+  /* ...until larger text would squeeze it into a tall, narrow column. */
+  @media (max-width:699px){html.fs-l .nmapfull-ctl .mapctl-z,html.fs-xl .nmapfull-ctl .mapctl-z{flex-wrap:wrap}}
   .nmapfull-ctl .sstseek{min-width:0}
   .sstnote.bad{color:#b91c1c}
   .sstlbl{margin-left:0;margin-right:2px;font-weight:600;color:var(--text);white-space:nowrap}
