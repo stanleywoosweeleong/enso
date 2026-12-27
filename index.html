@@ -806,7 +806,7 @@ function viewKeyOf(V){
 
 function draw(id){
   var V=inst(id), cv=document.getElementById('nmap-'+id);
-  if (!cv) return;
+  if (!cv || !V.w || !V.h) return;      // not measured yet: sizeTo() will draw it
   var ctx=cv.getContext('2d'), b=baseCache[id], k=baseKey(V);
   if (!b || b.key !== k){ b = baseCache[id] = buildBase(V); }
   ctx.clearRect(0,0,V.w,V.h);
@@ -980,10 +980,13 @@ var SST_FRESH_DAYS = 10, SST_DEAD_DAYS = 45;
 // and recreated the range input mid-drag and re-parsed the legend gradient
 // several times a second. Structural changes still go through sstRow().
 var rowSig = {};
+function sstSig(s, age){
+  return [s.visible, s.variable, s.n, s.playing, s.err, s.missing.join(','),
+          age===null?'-':(age>45?'d':age>10?'a':'f')].join('|');
+}
 function sstTick(id){
   var s = SST.state();
-  var sig = [s.visible, s.variable, s.n, s.playing, s.err,
-             SST.ageDays()===null?'-':(SST.ageDays()>45?'d':SST.ageDays()>10?'a':'f')].join('|');
+  var sig = sstSig(s, SST.ageDays());
   if (rowSig[id] !== sig){ rowSig[id] = sig; sstRow(id); return; }
   var d = document.getElementById('nsstdate-'+id);
   if (d) d.textContent = s.date || '';
@@ -995,8 +998,7 @@ function sstRow(id){
   var el = document.getElementById('nsst-'+id);
   if (!el) return;
   var s = SST.state(), age = SST.ageDays(), v = s.variable, isSst = (v === 'sst');
-  rowSig[id] = [s.visible, s.variable, s.n, s.playing, s.err,
-                age===null?'-':(age>45?'d':age>10?'a':'f')].join('|');
+  rowSig[id] = sstSig(s, age);
   var dead = (age !== null && age > SST_DEAD_DAYS);
   var aged = (age !== null && age > SST_FRESH_DAYS && !dead);
   // setVisible() mutates state AFTER we snapshotted it, so track visibility
@@ -1033,13 +1035,26 @@ function sstRow(id){
     : fellBack ? trFn('sstFallback').replace('{s}', s.source)
                : '';
   var src = (status && s.source && !fellBack) ? ' \u00b7 ' + s.source : '';
+  // A frame that did not arrive is named. Without this, a missing newest frame
+  // left last week's colours on screen with nothing to say they were not the
+  // latest, and a missing older one was a silent jump in the time-lapse.
+  var note = '';
+  if (vis && s.n && s.missing.length){
+    var older = s.missing.filter(function(d){ return d < s.newest; });
+    if (s.missing[0] > s.newest)
+      note += trFn('sstMissNew').replace('{d}', s.missing[0]).replace('{s}', s.newest) + ' ';
+    if (older.length)
+      note += trFn('sstMissOld').replace('{d}', older.join(', ')) + ' ';
+    note += trFn('sstRetry');
+  }
 
   el.innerHTML =
      '<div class="mapctl sstmode">'
        + sbtn('anom', 'sstVarAnom',  vis && v === 'anom')
        + sbtn('sst',  'sstVarSst',   vis && v === 'sst')
      +'</div>'
-   + '<div class="mapread sstnote sststatus'+(dead?' bad':'')+'">'+(status?status+src:'')+'</div>'
+   + '<div class="mapread sstnote sststatus'+(dead?' bad':'')+'">'+(status?status+src:'')
+       + (status && note ? '<br>' : '') + note +'</div>'
    + (vis && s.n
       ? '<div class="mapctl sstplayer">'
           +'<button type="button" class="mapbtn zbtn" style="min-width:38px" '
@@ -1056,6 +1071,16 @@ function sstRow(id){
         +'</div>'
         +'<div class="mapread sstnote sstlong">'+ trFn(isSst ? 'sstNoteSst' : 'sstNoteAnom') +'</div>'
       : '<div class="mapread sstnote sstlong">'+(vis ? '' : trFn('sstHint'))+'</div>');
+  if (id === 'full') fitFull();
+}
+
+// The player, legend and notes change the height of the control panel, which
+// changes the room left for the map. The canvas has a fixed pixel height, so
+// unless it is measured again it keeps the old one and covers the buttons.
+function fitFull(){
+  var V = inst('full'), cv = document.getElementById('nmap-full');
+  var h = cv && cv.parentElement ? cv.parentElement.clientHeight : 0;
+  if (V.h && h && h !== V.h) sizeTo('full');
 }
 
 // The card's map is a PREVIEW: drawn with live tints, but it registers no
@@ -1194,6 +1219,7 @@ var idx     = 0, playing = false, timer = null, visible = false;
 // from "still fetching", so the row said "loading" forever -- a permanent
 // spinner is a lie about state in the same way a stale label is.
 var loadErr = null;
+var missing = [];         // dates that were asked for and did not arrive, newest first
 // PER INSTANCE. These were single globals, and with two maps mounted (the
 // fullscreen one and the card preview) each paint evicted the other's cache,
 // so every tick re-solved the whole Newton grid -- 126,000 solves a frame.
@@ -1203,9 +1229,11 @@ var host    = null;       // the map instance id this layer paints into
 var onChange = function(){};
 
 /* ---- decode one Worker payload ---- */
+// Internal: it changes the store WITHOUT redrawing. Hosts call addFrames().
 function addFrame(o){
   if (!o || o.ok !== true || !o.data) return false;
   var bin = atob(o.data), n = bin.length, buf = new ArrayBuffer(n), b = new Uint8Array(buf), i;
+  if (n !== o.nlat * o.nlon * 2) return false;          // cut short: not a map
   for (i = 0; i < n; i++) b[i] = bin.charCodeAt(i);
   frames[o.date] = {
     g: new Int16Array(buf), nlat:o.nlat, nlon:o.nlon,
@@ -1217,6 +1245,21 @@ function addFrame(o){
   loadErr = null;                          // something arrived; clear the error
   idx = order.length - 1;                 // newest by default
   return true;
+}
+
+// Every change to the store must redraw the map, and this is the one way frames
+// get in. They used to be added without onChange(), and only the row under the
+// map was rebuilt: the date and legend appeared over an uncoloured globe until
+// something else (a drag, play, a resize) happened to draw it.
+// `wanted`, when given, lists the dates asked for, so gaps can be reported.
+function addFrames(list, wanted){
+  var got = 0;
+  list.forEach(function(o){
+    try { if (addFrame(o)) got++; } catch(e){ /* undecodable: counts as missing */ }
+  });
+  if (wanted) missing = wanted.filter(function(d){ return !frames[d]; }).sort().reverse();
+  onChange();
+  return got;
 }
 
 /* ---- bilinear sample; NaN over land, gaps, or outside the box ---- */
@@ -1436,7 +1479,7 @@ function state(){
   return { visible:visible, playing:playing, i:idx, n:order.length,
            date:order[idx] || null, newest:order[order.length-1] || null,
            variable:variable, frameVar:F ? F.variable : null,
-           err:loadErr, source:(F && F.source) || null };
+           err:loadErr, missing:missing, source:(F && F.source) || null };
 }
 // Age is judged on the NEWEST frame we hold, not on the one being displayed --
 // a paused time-lapse sitting on frame 3 of 12 is not evidence of anything.
@@ -1445,7 +1488,7 @@ function ageDays(){
   if (!d) return null;
   return (Date.now() - Date.parse(d + 'T12:00:00Z')) / 864e5;
 }
-function reset(){ frames = {}; order = []; idx = 0; stop(); invCache={}; isoCache={key:null,segs:null}; loadErr=null; }
+function reset(){ frames = {}; order = []; idx = 0; stop(); invCache={}; isoCache={key:null,segs:null}; loadErr=null; missing=[]; }
 function setError(msg){ loadErr = String(msg || 'unknown'); onChange(); }
 
 // Frames are keyed by DATE alone, so anom and sst slices for the same day
@@ -1478,11 +1521,12 @@ function show(v){
   if (want !== variable){ setVariable(want); return; }   // clears + refetches
   if (visible && order.length){ setVisible(false); return; } // tap the active one to hide
   visible = true;
+  if (!order.length) loadErr = null;       // a retry is loading, not failed
   onChange();
-  if (!order.length) needFrames(want);
+  if (!order.length || missing.length) needFrames(want);
 }
 
-return { addFrame:addFrame, paint:paint, play:play, stop:stop, toggle:toggle,
+return { addFrames:addFrames, paint:paint, play:play, stop:stop, toggle:toggle,
          seek:seek, setVisible:setVisible, state:state, ageDays:ageDays,
          reset:reset, onChange:function(f){ onChange = f; },
          setVariable:setVariable, getVariable:getVariable, show:show,
@@ -1991,6 +2035,14 @@ var T = {
   sstErr:     {zh:'⚠️ 海温场载入失败：{e}',
                en:'⚠️ Could not load the SST field: {e}',
                ms:'⚠️ Tidak dapat memuatkan medan SST: {e}'},
+  sstMissNew: {zh:'⚠️ 最新的 {d} 海温图未能载入，目前最新只到 {s}。',
+               en:'⚠️ The latest map ({d}) did not load, so the newest one here is {s}.',
+               ms:'⚠️ Peta terkini ({d}) tidak dapat dimuatkan, jadi yang terbaharu di sini ialah {s}.'},
+  sstMissOld: {zh:'⚠️ 以下日期的海温图未能载入，播放时会跳过：{d}。',
+               en:'⚠️ These dates did not load and are skipped in the time-lapse: {d}.',
+               ms:'⚠️ Tarikh berikut tidak dapat dimuatkan dan dilangkau semasa main balik: {d}.'},
+  sstRetry:   {zh:'关闭再打开此图层可重试。', en:'Turn the layer off and on to try again.',
+               ms:'Tutup dan buka semula lapisan ini untuk mencuba lagi.'},
   sstLoading: {zh:'正在载入海温场…', en:'Loading the SST field…', ms:'Memuatkan medan SST…'},
   sstFallback:{zh:'⚠️ 近实时数据源没有回应，本图来自「{s}」——NOAA 的最终版，按设计会落后约两周。日期虽在范围内，但不是最新观测。',
                en:'⚠️ The near-real-time source did not answer; this field came from “{s}” — NOAA’s final product, which lags about two weeks by design. The date looks recent enough, but it is not the latest observation.',
@@ -4189,30 +4241,34 @@ var SST_WEEKS = 12;
 //
 // The Worker path stays as a fallback for a first load before the builder has
 // ever run.
+var SST_WAIT_MS = 20000;   // one file that never answers must not hold up the rest
 function sstStatic(v){
-  return fetch('./data/sst/index-' + v + '.json', { cache: 'no-cache' })
-    .then(function(r){ if (!r.ok) throw new Error('no index'); return r.json(); })
+  return withTimeout(fetch('./data/sst/index-' + v + '.json', { cache: 'no-cache' })
+    .then(function(r){ if (!r.ok) throw new Error('no index'); return r.json(); }), SST_WAIT_MS)
     .then(function(ix){
       if (!ix || !ix.dates || !ix.dates.length) throw new Error('empty index');
-      return Promise.all(ix.dates.slice(0, SST_WEEKS).map(function(d){
-        return fetch('./data/sst/' + v + '-' + d + '.json')
+      var dates = ix.dates.slice(0, SST_WEEKS);
+      var jobs = dates.map(function(d){
+        return withTimeout(fetch('./data/sst/' + v + '-' + d + '.json')
           .then(function(r){ return r.ok ? r.json() : null; })
-          .catch(function(){ return null; });
-      })).then(function(frames){
-        var got = 0;
-        frames.forEach(function(f){
-          // Drop a frame that lands after the user switched variable, exactly
-          // as on the Worker path.
-          if (f && f.ok === true && f.variable === NinoMap.SST.getVariable()){
-            NinoMap.SST.addFrame(f); got++;
-          }
-        });
-        if (!got) throw new Error('no usable frames');
-        NinoMap.sstRow('full');
-        return got;
+          .then(function(f){
+            return (f && f.ok === true && f.variable === v && f.date === d) ? f : null;
+          }), SST_WAIT_MS, null);
+      });
+      // Colour the map with the newest frame as soon as it is here; the other
+      // eleven only feed the time-lapse and can follow.
+      jobs[0].then(function(f){ if (f && sstWanted(v)) NinoMap.SST.addFrames([f]); });
+      return Promise.all(jobs).then(function(frames){
+        if (!sstWanted(v)) return;
+        if (!NinoMap.SST.addFrames(frames.filter(Boolean), dates)) throw new Error('no usable frames');
       });
     });
 }
+
+// Is this still the variable on screen? Anything that lands after the user has
+// switched away is dropped, or the field would end up half anomaly and half
+// absolute temperature -- and a load they no longer want must not report an error.
+function sstWanted(v){ return NinoMap.SST.getVariable() === v; }
 
 function sstLoad(varName){
   if (typeof NinoMap === 'undefined' || !NinoMap.SST) return;
@@ -4222,38 +4278,37 @@ function sstLoad(varName){
   // Both paths report why they failed. They used to swallow every error, so a
   // total failure looked exactly like "still loading" and the row spun forever.
   sstStatic(v).catch(function(e1){
+    if (!sstWanted(v)) return;
     return sstWorker(v).catch(function(e2){
+      if (!sstWanted(v)) return;
       NinoMap.SST.setError('static: ' + (e1 && e1.message || e1)
                          + ' · worker: ' + (e2 && e2.message || e2));
-      NinoMap.sstRow('full');
     });
   });
 }
 
 function sstWorker(v){
-  return getFeed('sst&var=' + v + '&date=last').then(function(txt){
+  return withTimeout(getFeed('sst&var=' + v + '&date=last'), SST_WAIT_MS).then(function(txt){
     var o = JSON.parse(txt);
     if (!o || o.ok !== true) throw new Error(o && o.reason || 'feed not ok');
-    if (o.variable !== NinoMap.SST.getVariable()) throw new Error('variable changed mid-fetch');
-    NinoMap.SST.addFrame(o);
-    NinoMap.sstRow('full');
+    if (!sstWanted(v)) return;
+    if (o.variable !== v || !NinoMap.SST.addFrames([o])) throw new Error('unusable frame');
     // Walk back from the date the SERVER gave us, not from today's date --
     // the feed runs a day or two behind and guessing would ask for frames
     // that do not exist yet.
-    var base = Date.parse(o.date + 'T12:00:00Z'), i;
+    var base = Date.parse(o.date + 'T12:00:00Z'), i, jobs = [], failed = [];
     for (i = 1; i < SST_WEEKS; i++){
       (function(d){
-        getFeed('sst&var=' + v + '&date=' + d).then(function(t2){
-          var f = JSON.parse(t2);
-          // A late reply for a variable the user has since switched away from
-          // must be dropped, or it lands in the cleared store and the field
-          // ends up half anomaly and half absolute temperature.
-          if (f && f.ok === true && f.variable === NinoMap.SST.getVariable()) {
-            NinoMap.SST.addFrame(f); NinoMap.sstRow('full');
-          }
-        }).catch(function(){});
+        jobs.push(withTimeout(getFeed('sst&var=' + v + '&date=' + d).then(JSON.parse), SST_WAIT_MS, null)
+          .then(function(f){
+            if (!sstWanted(v)) return;
+            if (!f || f.variable !== v || !NinoMap.SST.addFrames([f])) failed.push(d);
+          }));
       })(new Date(base - i*7*864e5).toISOString().slice(0,10));
     }
+    Promise.all(jobs).then(function(){
+      if (failed.length && sstWanted(v)) NinoMap.SST.addFrames([], failed);
+    });
   });   // rejection propagates to sstLoad, which surfaces it
 }
 // Switching variable clears the frame store, so the layer asks us to refill it.
