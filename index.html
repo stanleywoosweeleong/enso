@@ -1110,6 +1110,8 @@ function openFull(fromId){
   FULL_FROM = fromId;
   V=inst(fromId); F=inst('full');
   F.proj=V.proj; F.rot=[V.rot[0],V.rot[1]]; F.scale=V.scale;   // open where they were
+  // The shell is built once, at launch, so its title has to follow the language.
+  ov.querySelector('.nmapfull-title').textContent = trFn('mapCardTitle');
   ov.querySelector('.nmapfull-ctl').innerHTML = ctlRow('full');
   ov.classList.add('show');
   if (document.body.classList) document.body.classList.add('nmap-locked');
@@ -1137,7 +1139,7 @@ function closeFull(){
 function fullShell(){
   return '<div class="nmapfull" id="nmapfull">'
      +'<div class="nmapfull-head">'
-       +'<span>'+trFn('mapCardTitle')+'</span>'
+       +'<span class="nmapfull-title">'+trFn('mapCardTitle')+'</span>'
        +'<button type="button" class="help-x" onclick="NinoMap.closeFull()" aria-label="close">\u2715</button>'
      +'</div>'
      +'<div class="nmapfull-canvas"><canvas id="nmap-full" class="ninocanvas"></canvas></div>'
@@ -3506,7 +3508,7 @@ function render(roni, weekly, cachedAt, iod, mjo, mon, out){
   +'<button class="btn ghost" onclick="load()">'+tr('refresh')+'</button>'
   +'<button class="btn wabtn" onclick="shareWA()" aria-label="WhatsApp">'+waIcon()+'</button>'
   +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
-  +'<div class="swver">'+tr('swBuild')+' <span id="swver">\u2026</span></div>';
+  +'<div class="swver">'+tr('swBuild')+' <span id="swver">'+(SW_RUNNING || '\u2026')+'</span></div>';
 
   document.getElementById('app').innerHTML = html;
 
@@ -4431,7 +4433,8 @@ function swProbe(){
     .catch(function(){ /* offline: nothing to say */ });
 }
 
-// Ask the active worker which build it is and show it in the footer, so a
+// Ask the active worker which build it is and show it in the footer (render()
+// writes it too: the answer usually comes before the footer exists), so a
 // device stuck on an old cache is visible instead of a guess.
 function swReportVersion(reg){
   var sw = (reg && reg.active) || navigator.serviceWorker.controller;

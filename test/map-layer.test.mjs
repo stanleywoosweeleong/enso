@@ -1,5 +1,6 @@
 // Ocean map layer tests: does the map itself change when a layer button is tapped?
 // Runs the real index.html in a simulated page with a real drawing surface.
+// Also covers the full map's title and the version number in the footer.
 // Needs two packages that the app itself does not use, so they are not in the repo:
 //   npm i --no-save --prefix /tmp/enso-test jsdom @napi-rs/canvas
 //   ENSO_TEST_MODULES=/tmp/enso-test node --test test/map-layer.test.mjs
@@ -29,12 +30,12 @@ const never = () => new Promise(() => {});
 const OFF = () => { throw new TypeError('Failed to fetch'); };
 
 // route(name) may return a promise, 'body', null for a 404, or throw for no network.
-async function open({ route = () => undefined, lang = 'en', width = 390, height = 844 } = {}){
+async function open({ route = () => undefined, lang = 'en', width = 390, height = 844, before = () => {} } = {}){
   const errors = [], live = { route, asked: [] };
   const vc = new VirtualConsole(); vc.on('jsdomError', (e) => errors.push(String(e.detail || e)));
   const dom = new JSDOM(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     url: 'https://example.test/enso/', beforeParse(w){
-      w.localStorage.setItem('enso-lang', lang);
+      w.localStorage.setItem('enso-lang', lang); before(w);
       w.Date.now = () => Date.parse(NEW + 'T12:00:00Z') + 1.5 * 864e5;
       w.matchMedia ||= () => ({ matches: false, addEventListener(){} });
       w.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
@@ -237,3 +238,43 @@ t('offline: saved maps colour at once; a layer never opened says it could not lo
   const q = await open({ route: viaWorker }); await q.tap('anom');
   assert.match(q.status(), /Could not load/); assert.equal(q.date(), undefined); p.done(); q.done();
 });
+
+// The cards, drawn from a saved copy of the two NOAA feeds they need.
+const SEAS = ['DJF', 'JFM', 'FMA', 'MAM', 'AMJ', 'MJJ', 'JJA', 'JAS', 'ASO', 'SON'];
+const saved = (w) => w.localStorage.setItem('enso-cache', JSON.stringify({ at: Date.parse(NEW),
+  roni: ' SEAS YR ANOM\n' + SEAS.map((s, i) => ` ${s} 2026 ${(i / 5).toFixed(2)}`).join('\n'),
+  weekly: Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.parse(NEW) - (13 - i) * 7 * 864e5).toUTCString().split(' ');
+    return ` ${d[1]}${d[2].toUpperCase()}${d[3]} 25.0 1.0 26.0 1.1 27.0 1.2 28.0 1.3`; }).join('\n') }));
+const langs = ['zh', 'en', 'ms'];
+const TITLE = { zh: '监测海域地图', en: 'Monitoring-region map', ms: 'Peta kawasan pemantauan' };
+
+for (const lang of langs) t(`the full map's title follows the language: started in ${lang}`, async () => {
+  const p = await open({ lang, before: saved });
+  const title = () => p.d.querySelector('.nmapfull-head span').textContent;
+  assert.equal(title(), TITLE[lang]);
+  for (let i = 1; i <= 3; i++){
+    const now = langs[(langs.indexOf(lang) + i) % 3];
+    p.w.NinoMap.closeFull(); p.d.getElementById('langbtn').click(); await wait(80);
+    p.d.querySelector('.nmapopen').click(); await wait(60);          // the card's own button
+    assert.equal(p.d.documentElement.lang, now); assert.equal(title(), TITLE[now]);
+  }
+  p.done();
+});
+
+// A stand-in for the installed service worker that answers after `delay` ms.
+const worker = (delay) => (w) => { saved(w); w.MessageChannel = MessageChannel;
+  const reg = { active: { postMessage: (m, [port]) => m.type === 'VERSION' &&
+      setTimeout(() => { port.postMessage({ version: 'enso-v9.9.9' }); setTimeout(() => port.close(), 50); }, delay) },
+    addEventListener(){}, update: async () => {} };
+  Object.defineProperty(w.navigator, 'serviceWorker', { value: { controller: reg.active, addEventListener(){}, register: async () => reg } }); };
+for (const lang of langs) for (const [when, delay] of [['before', 0], ['after', 250]])
+  t(`version number shows when it arrives ${when} the page is drawn, and stays: ${lang}`, async () => {
+    const p = await open({ lang, before: worker(delay),
+      route: () => wait(1).then(() => undefined) });
+    await wait(350);
+    const label = { zh: '版本', en: 'Build', ms: 'Versi' };
+    const foot = () => p.d.querySelector('.swver').textContent;
+    assert.equal(foot(), label[lang] + ' enso-v9.9.9');
+    p.d.getElementById('langbtn').click(); await wait(80);
+    assert.equal(foot(), label[langs[(langs.indexOf(lang) + 1) % 3]] + ' enso-v9.9.9'); p.done();
+  });
