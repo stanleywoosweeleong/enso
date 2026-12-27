@@ -122,7 +122,7 @@ try { var fs0 = localStorage.getItem('enso-textsize');
      room (999 to 1), so it is as wide as the row (100cqi) only when it is alone,
      and only then may the space in front of the label grow. */
   .notice{container-type:inline-size}
-  .notice .k{flex:999 1 auto;display:flex}
+  .notice .k{flex:999 1 auto;display:flex;align-items:baseline}
   .notice .k::before,.notice .k::after{content:'';flex:1 1 0}
   .notice .k::before{max-width:0;max-width:clamp(0px,(100% - 100cqi + 1px)*999,50%)}
   .notice .v{flex:1 1 auto;text-align:center;text-wrap:balance}
