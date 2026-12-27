@@ -64,3 +64,20 @@ t('text sizes are set in one place', () => {
   assert.doesNotMatch(app, /font-size:\s*[\d.]+px/); assert.match(css, /--fs-text:17px/);
   assert.doesNotMatch(HTML.slice(HTML.indexOf('</style>')), /style="[^"]*font-size/);
 });
+
+// The offline copy: only the app's own page may be stored as the app.
+test('opening another page in this folder leaves the offline app alone', async () => {
+  const on = {}, puts = [], base = 'https://example.test/enso/';
+  const cache = { put: async (k) => puts.push(k), match: async () => undefined };
+  new Function('self', 'caches', 'fetch', 'Request', fs.readFileSync(path.join(root, 'sw.js'), 'utf8'))(
+    { addEventListener: (k, f) => (on[k] = f), location: base + 'sw.js' }, { open: async () => cache, match: async () => undefined },
+    async () => ({ ok: true, status: 200, clone(){ return this; } }), Request);
+  const go = async (p, mode = 'navigate') => { let handled = false; puts.length = 0;
+    on.fetch({ request: { method: 'GET', url: base + p, mode }, respondWith: (x) => { handled = x; } }); await handled;
+    await new Promise((r) => setTimeout(r, 5)); return [!!handled, puts.join()]; };
+  assert.deepEqual(await go(''), [true, './index.html']);
+  assert.deepEqual(await go('?x=1'), [true, './index.html']);
+  assert.deepEqual(await go('index.html'), [true, './index.html']);
+  assert.deepEqual(await go('test/phone-widths.html'), [false, '']);
+  assert.deepEqual(await go('sw.js?probe=1', 'cors'), [false, '']);
+});

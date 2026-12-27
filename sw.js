@@ -24,7 +24,7 @@
  * message) and shown in the footer, so a stale install is visible rather than
  * something you have to guess at.
  */
-const CACHE_VERSION = "enso-v1.31.0";
+const CACHE_VERSION = "enso-v1.31.1";
 const SHELL = [
   './',
   './index.html',
@@ -87,9 +87,14 @@ self.addEventListener('fetch', function(event){
   if (req.method !== 'GET') return;
 
   if (url.indexOf('workers.dev') !== -1 || url.indexOf('feed=') !== -1
-      || url.indexOf('open-meteo.com') !== -1) {
+      || url.indexOf('open-meteo.com') !== -1 || url.indexOf('probe=') !== -1) {
     return; // default browser handling; the page catches failures
   }
+
+  // Only the app's own page may become the offline copy. Any other page under
+  // this folder (the test pages) would otherwise replace the app when offline.
+  var page = new URL(url).pathname, home = new URL('./', self.location).pathname;
+  if (req.mode === 'navigate' && page !== home && page !== home + 'index.html') return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

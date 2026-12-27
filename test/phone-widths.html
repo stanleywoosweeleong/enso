@@ -104,7 +104,7 @@ function one(html, width){
     f.srcdoc = html;
   });
 }
-fetch('../index.html', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+fetch('../index.html?probe=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
   var html = t.replace('<head>', '<head><base href="' + new URL('../', location.href) + '"><script>(' + stage + ')(' + JSON.stringify(LANG) + ',' + JSON.stringify(STATE) + ');<\/script>');
   return Promise.all(WIDTHS.map(function(w){ return one(html, w); }));
 }).then(function(lines){ document.getElementById('report').textContent = 'finished: ' + [LANG, SHOW, STATE].join(', ') + '\n' + lines.join('\n'); });
