@@ -54,7 +54,7 @@ var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); 
 function check(win, width){
   var d = win.document, bad = [], top = SHOW === 'cards' ? d.getElementById('app') : d.querySelector(SHOW === 'map' ? '#nmapfull' : '.help-overlay.show');
   if (d.documentElement.scrollWidth > width) bad.push('page scrolls sideways: ' + d.documentElement.scrollWidth);
-  [d.querySelector('header'), top].forEach(function(root){
+  (SHOW === 'cards' ? [d.querySelector('header'), top] : [top]).forEach(function(root){
     var w = d.createTreeWalker(root, 4), n, r = d.createRange();
     while ((n = w.nextNode())){
       if (!n.data.trim()) continue;

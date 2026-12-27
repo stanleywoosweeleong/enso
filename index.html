@@ -216,7 +216,7 @@
   .ninocanvas{display:block;width:100%;border-radius:8px;background:#f8fafc;
     touch-action:pan-y}
   .mapfoot{display:flex;flex-direction:column;gap:7px;margin-top:7px}
-  .mapctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .mapctl{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
   .mapctl-z{gap:10px}
   .mapgap{width:6px}
   /* One segmented control, nowrap: the -/+ pair must never be split across
@@ -280,6 +280,7 @@
   /* Nothing in the control panel may widen the panel past the screen. */
   .nmapfull-ctl{overflow-x:hidden}
   .nmapfull-ctl .mapctl{flex-wrap:wrap;min-width:0}
+  .nmapfull-ctl .mapctl-z{flex-wrap:nowrap}   /* the hint sits beside the zoom, not under it */
   .nmapfull-ctl .sstseek{min-width:0}
   .sstnote.bad{color:#b91c1c}
   .sstlbl{margin-left:0;margin-right:2px;font-weight:600;color:var(--text);white-space:nowrap}
@@ -316,7 +317,7 @@
     min-width:46px;padding:0 6px;background:#fff;font-size:var(--fs-small);
     font-variant-numeric:tabular-nums;
     border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  .mapbtn{font:inherit;font-size:var(--fs-small);line-height:1;padding:8px 10px;min-height:40px;
+  .mapbtn{font:inherit;font-size:var(--fs-small);line-height:1;padding:8px;min-height:40px;
     cursor:pointer;background:#f1f5f9;color:var(--text);border:1px solid var(--line);border-radius:7px}
   .mapbtn.on{background:#0c4a6e;border-color:#0c4a6e;color:#fff}
   .mapbtn:disabled{opacity:.38;cursor:default}
@@ -543,7 +544,7 @@ REGIONS.forEach(function(r){
 // offset does not work: the strip shrinks with the canvas and with zoom-out,
 // but the text does not, so on a narrow phone a degree-based anchor lands
 // back on top of the box. side = +1 below, -1 above; rank pushes extra rows.
-REGIONS[0].labLon = -80;  REGIONS[0].side =  1; REGIONS[0].rank = 1;  // 1+2
+REGIONS[0].labLon = -80;  REGIONS[0].side =  1; REGIONS[0].rank = 1.4; // 1+2
 REGIONS[1].labLon = -118; REGIONS[1].side =  1; REGIONS[1].rank = 0;  // 3
 REGIONS[2].labLon = -178; REGIONS[2].side =  1; REGIONS[2].rank = 0;  // 4
 REGIONS[3].labLon = -145; REGIONS[3].side = -1; REGIONS[3].rank = 0;  // 3.4
@@ -745,7 +746,10 @@ function buildBase(V){
   }
   ctx.restore();
 
+  // The marker dots count as taken, so no name is printed under one.
   var placed = [];
+  MARKS.forEach(function(m){ var d=project(V, m.lon, m.lat);
+    if (d) placed.push({ x:d[0]-5, y:d[1]-5, w:10, h:10 }); });
   ctx.textBaseline='middle';
   fs = Math.round(clamp(V.w/24, 12, 15));
   ctx.font='700 '+fs+'px system-ui,-apple-system,sans-serif';
@@ -756,8 +760,11 @@ function buildBase(V){
     if (qa) half=Math.max(half, Math.abs(qa[1]-q0[1]));
     if (qb) half=Math.max(half, Math.abs(qb[1]-q0[1]));
     var dy=r.side * (half + 4 + fs*(0.8 + r.rank*1.2));
-    place(ctx, placed, (r.id==='1+2' ? 'Niño 1+2' : 'Niño '+r.id),
-          q0[0], q0[1]+dy, r.key ? '#92400e' : '#1e293b', 'center', fs);
+    var name='Niño '+r.id, lx=q0[0];
+    // Niño 1+2 is named beside the South America dot, which sits just below it.
+    MARKS.forEach(function(m){ var d=project(V, m.lon, m.lat), w=ctx.measureText(name).width;
+      if (d && Math.abs(d[1]-q0[1]-dy) < fs*1.8 && Math.abs(d[0]-lx) < w/2+8) lx=d[0]-w/2-9; });
+    place(ctx, placed, name, lx, q0[1]+dy, r.key ? '#92400e' : '#1e293b', 'center', fs, V.w);
   }
   fs = Math.round(clamp(V.w/26, 11, 14));
   ctx.font='600 '+fs+'px system-ui,-apple-system,sans-serif';
@@ -767,7 +774,7 @@ function buildBase(V){
     ctx.fillStyle=MARKS[i].col; ctx.fill();
     ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
     place(ctx, placed, trFn(MARKS[i].key), q[0], q[1]+MARKS[i].dy*fs,
-          MARKS[i].col, 'center', fs);
+          MARKS[i].col, 'center', fs, V.w);
   }
   return { key: baseKey(V), under: U.c, over: O.c };
 }
@@ -796,9 +803,11 @@ function draw(id){
 // Draw a label at (x,y), nudging it vertically until it clears everything
 // already placed. If no offset is free the label is DROPPED, not overprinted --
 // an unreadable pile of text is worse than a missing name.
-function place(ctx, placed, s, x, y, col, align, fs){
+function place(ctx, placed, s, x, y, col, align, fs, maxX){
   ctx.textAlign = align;
   var w = ctx.measureText(s).width, h = fs + 4;
+  // Keep the whole name on the canvas; near the edge it used to be cut off.
+  if (align==='center') x = clamp(x, w/2+3, Math.max(w/2+3, maxX-w/2-3));
   var x0 = align==='right' ? x-w : (align==='left' ? x : x-w/2);
   var cand = [0, h+2, -(h+2), 2*h+4, -(2*h+4)], i, j, p, r, hit;
   for (i=0;i<cand.length;i++){
@@ -2981,13 +2990,19 @@ function itczDiagram(){  var t=function(k){return tr(k);};
   var myY=120;
   svg+='<line x1="10" y1="'+myY+'" x2="'+(W-10)+'" y2="'+myY+'" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4 3"/>';
   svg+='<text x="'+(W-12)+'" y="'+(myY+13)+'" font-size="9" font-weight="bold" fill="#0f766e" text-anchor="end">★ '+t('itczMY')+'</text>';
+  // A label in two lines, broken at its bracket: one line ran off the drawing in Malay.
+  function lbl(y, key, on){
+    var p = t(key).replace(/\s*([(（])/, '\n$1').split('\n');
+    return '<text font-size="11" fill="'+(on?'#1e3a8a':'#334155')+'" font-weight="'+(on?'bold':'normal')+'">'
+      + p.map(function(s, i){ return '<tspan x="34" y="'+(y+i*13)+'">'+s+'</tspan>'; }).join('')+'</text>';
+  }
   // three band positions: north (y=55), overhead (y=120), south (y=180)
   svg+=band(55,  '#3b82f6', active==='N');
-  svg+='<text x="34" y="42" font-size="8.5" fill="'+(active==='N'?'#1e3a8a':'#64748b')+'" font-weight="'+(active==='N'?'bold':'normal')+'">'+t('itczLabelN')+'</text>';
+  svg+=lbl(28, 'itczLabelN', active==='N');
   svg+=band(myY, '#1d4ed8', active==='MID');
-  svg+='<text x="34" y="'+(myY-10)+'" font-size="8.5" fill="'+(active==='MID'?'#1e3a8a':'#64748b')+'" font-weight="'+(active==='MID'?'bold':'normal')+'">'+t('itczLabelMid')+'</text>';
+  svg+=lbl(myY-28, 'itczLabelMid', active==='MID');
   svg+=band(180, '#3b82f6', active==='S');
-  svg+='<text x="34" y="167" font-size="8.5" fill="'+(active==='S'?'#1e3a8a':'#64748b')+'" font-weight="'+(active==='S'?'bold':'normal')+'">'+t('itczLabelS')+'</text>';
+  svg+=lbl(152, 'itczLabelS', active==='S');
   // small sun marker drifting with the active band
   var sunY = active==='N'?55:active==='S'?180:myY;
   svg+='<circle cx="22" cy="'+sunY+'" r="6" fill="#f59e0b"/>';
