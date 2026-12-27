@@ -1,4 +1,4 @@
-// Monsoon wind tests: what the app says when the wind data is late, missing, old or back.
+// Monsoon wind and MJO tests: what the app says when either is late, missing, old or back.
 // Runs the real index.html in a simulated page. Needs jsdom, which the app itself does
 // not use, so it is not in the repo:
 //   npm i --no-save --prefix /tmp/enso-test jsdom
@@ -28,7 +28,7 @@ const roni = (now, v) => { const m = new Date(now).getUTCMonth(), y = new Date(n
 const weekly = (now, v) => Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * 7 * DAY - 3 * DAY).toUTCString().split(' ');
   return ` ${d[1]}${d[2].toUpperCase()}${d[3]} 25.0 ${v} 26.0 ${v} 27.0 ${v} 28.0 ${v}`; }).join('\n');
 const MJO = { dry: '-0.6 -1.6 1.71', wet: '0.6 1.6 1.71', weak: '0.1 0.1 0.14' };   // phases 8, 4 and none
-const mjo = (now, k) => `${iso(now - 2 * DAY).replace(/-/g, ' ')} 0 ${MJO[k]}`;
+const mjo = (now, k, ago = 2) => `${iso(now - ago * DAY).replace(/-/g, ' ')} 0 ${MJO[k]}`;
 const dmimon = (now, v) => iso(now - 40 * DAY).slice(0, 8) + `01, ${v}`;
 // Eight days of hourly wind; from the north at `speed` m/s, so the index is -speed.
 const wind = (now, speed) => { const time = [], n = 8 * 24, start = Date.parse(iso(now)) - 7 * DAY;
@@ -45,13 +45,13 @@ const reading = (daysAgo, surge, now = NOW) => ({ msi: surge ? -11.1 : -5, surge
   windDir: 0, windSpeed: 9, date: iso(now - daysAgo * DAY), asOf: iso(now - daysAgo * DAY) });
 
 // wind(n) answers the nth request: a wind object, 'http 429', a promise, or throw for no network.
-async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0, net = true, saved, file = () => 'http 404', ask = () => wind(now, CALM), ms = 60 } = {}){
-  const errors = [], live = { ask, file, net, asked: 0, now }, t0 = Date.now(), vc = new VirtualConsole();
+async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0, net = true, saved, file = () => 'http 404', askMjo = () => mjo(now, phase), savedMjo, ask = () => wind(now, CALM), ms = 60 } = {}){
+  const errors = [], live = { ask, file, askMjo, net, asked: 0, askedMjo: 0, now }, t0 = Date.now(), vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { if (!/Not implemented/.test(e.message)) errors.push(String(e.detail || e)); });
   const core = { roni: roni(now, enso), weekly: weekly(now, enso.toFixed(1)), mjo: mjo(now, phase), dmimon: dmimon(now, iod) };
   const dom = new JSDOM(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, url: 'https://example.test/enso/', beforeParse(w){
     w.localStorage.setItem('enso-lang', lang);
-    if (saved !== undefined) w.localStorage.setItem('enso-cache', JSON.stringify({ ...core, iod: '', mon: saved, out: '', dmi: null, at: now - DAY }));
+    if (saved !== undefined) w.localStorage.setItem('enso-cache', JSON.stringify({ ...core, mjo: savedMjo ?? core.mjo, iod: '', mon: saved, out: '', dmi: null, at: now - DAY }));
     w.Date.now = () => live.now + Date.now() - t0;
     w.matchMedia ||= () => ({ matches: false, addEventListener(){} });
     Object.defineProperty(w.navigator, 'onLine', { get: () => live.net });
@@ -61,6 +61,7 @@ async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0,
     w.fetch = async (u) => {
       if (!live.net) FAIL();
       const f = /feed=(\w+)&t=/.exec(u);
+      if (f && f[1] === 'mjo'){ const b = await live.askMjo(++live.askedMjo); return /^http/.test(b) ? { ok: false, status: 502 } : { ok: true, status: 200, text: async () => b }; }
       if (f && core[f[1]]) return { ok: true, status: 200, text: async () => core[f[1]] };
       if (/open-meteo/.test(u)){
         const b = await live.ask(++live.asked);
@@ -81,7 +82,7 @@ async function open({ lang = 'en', now = NOW, enso = 2, phase = 'weak', iod = 0,
   const txt = (q) => d.querySelector(q)?.textContent || '';
   return { w, d, live, errors, txt,
     head: () => txt('.status-hero .verdict'), farm: () => txt('.farm'), share: () => w.buildShareText(),
-    card: () => [...d.querySelectorAll('#app .card')].map((c) => c.textContent).find((x) => x.includes(TITLE[w.document.documentElement.lang.slice(0, 2)] || TITLE.en)) || '',
+    mjoCard: () => txt('#mjocard'), card: () => [...d.querySelectorAll('#app .card')].map((c) => c.textContent).find((x) => x.includes(TITLE[w.document.documentElement.lang.slice(0, 2)] || TITLE.en)) || '',
     guide: () => { w.openHelp(); return [...d.querySelectorAll('#helpoverlaybody .nowline')].map((x) => x.textContent).join('\n'); },
     picture: () => { live.drawn.length = 0; w.shotSummary(); return live.drawn.join(' '); },
     stored: () => JSON.parse(w.localStorage.getItem('enso-cache')).mon,
@@ -97,11 +98,11 @@ const PREPARE = { zh: /准备灌溉/, en: /prepare irrigation/, ms: /sediakan pe
 const NONEED = { zh: /不必灌溉/, en: /no irrigation needed/, ms: /tidak perlu pengairan/ };
 
 // Every place that can tell a farmer to irrigate, with the "on hold" sentence itself taken out.
-function assertHeld(p, L, why){
+function assertHeld(p, L, why, card = 'card'){
   const g = p.guide(); p.w.closeHelp();
   const places = { headline: p.head(), 'farm card': p.farm(), 'share text': p.share(), 'share picture': p.picture(), guide: g };
   assert.match(places.headline, why[L]);
-  assert.match(p.card(), HOLD[L], 'the monsoon card must say the advice is on hold');
+  assert.match(p[card](), HOLD[L], 'the card must say the advice is on hold');
   for (const [where, s] of Object.entries(places)){
     assert.match(s, HOLD[L], where + ' must say the advice is on hold');
     assert.doesNotMatch(s.replace(new RegExp(HOLD[L].source, 'gi'), ''), IRR[L], where + ' still gives irrigation advice');
@@ -192,7 +193,7 @@ t('reopening the app after giving up tries again', async () => {
 });
 t('advice that does not hang on the wind data stays', async () => {
   let p = await open({ ask: FAIL, phase: 'wet' });                       // wet MJO: rain either way
-  assert.match(p.head(), NONEED.en); assert.match(p.card(), HOLD.en); p.done();
+  assert.match(p.head(), NONEED.en); assert.match(p.card(), LOADING.en); assert.doesNotMatch(p.txt('#app'), HOLD.en); p.done();
   p = await open({ ask: FAIL, enso: -2 }); assert.match(p.head(), /drainage/); assert.match(p.card(), LOADING.en); p.done();
   p = await open({ ask: FAIL, enso: 0 }); assert.match(p.head(), /near normal/); assert.match(p.share(), /wind data not available/); p.done();
   p = await open({ ask: FAIL, enso: 0, phase: 'dry' }); assertHeld(p, 'en', LOADING); p.done();
@@ -245,4 +246,72 @@ t('a file that hangs does not stop the service being asked; a late file never un
 t('a file older than the reading on the phone does not replace it', async () => {
   const p = await open({ saved: { ...reading(0, true), at: NOW - 36e5 }, file: () => windFile(NOW, CALM, 6) });
   assert.match(p.head(), NONEED.en); assert.equal(p.stored().surge, true); p.done();
+});
+
+// ---- MJO data: the same rules
+const WIND = () => wind(NOW, CALM);
+for (const L of langs){
+  t(`MJO data fails: said plainly, advice held everywhere, then filled in when it returns: ${L}`, async () => {
+    const p = await open({ lang: L, iod: 1, askMjo: FAIL });
+    assertHeld(p, L, LOADING, 'mjoCard'); assert.match(p.head(), /MJO/); assert.doesNotMatch(p.card(), HOLD[L]);
+    await wait(500); assert.equal(p.live.askedMjo, 4); assertHeld(p, L, FAILED, 'mjoCard');
+    await wait(300); assert.equal(p.live.askedMjo, 4);
+    p.live.askMjo = () => mjo(NOW, 'wet'); p.w.dispatchEvent(new p.w.Event('online')); await wait(60);
+    assert.match(p.head(), NONEED[L]); assert.match(p.mjoCard(), /4 · 1\.71/); assert.doesNotMatch(p.txt('#app'), HOLD[L]); p.done();
+  });
+  t(`slow MJO data does not hold the page back: ${L}`, async () => {
+    let send; const p = await open({ lang: L, askMjo: () => new Promise((r) => { send = r; }) });
+    assertHeld(p, L, LOADING, 'mjoCard'); assert.ok(p.d.querySelector('#mjocard .wheel svg'), 'the wheel keeps its place');
+    p.w.openHelp(); const map = p.d.querySelector('#helpoverlaybody canvas');
+    send(mjo(NOW, 'weak')); await wait(30);
+    assert.match(p.head(), PREPARE[L]); assert.match(p.farm(), IRR[L]); assert.match(p.txt('#helpmjonow'), /0\.14/);
+    assert.equal(p.d.querySelector('#helpoverlaybody canvas'), map); assert.doesNotMatch(p.txt('#helpoverlaybody'), HOLD[L]); p.done();
+  });
+  t(`MJO data too old counts as missing; both missing: ${L}`, async () => {
+    let p = await open({ lang: L, askMjo: () => mjo(NOW, 'wet', 12) });
+    assertHeld(p, L, { zh: /MJO 数据过期/, en: /MJO data out of date/, ms: /Data MJO sudah lama/ }, 'mjoCard');
+    assert.match(p.mjoCard(), /12/); assert.doesNotMatch(p.mjoCard(), /1\.71/); p.done();
+    const both = { zh: /季风和 MJO 数据还在下载/, en: /Monsoon and MJO data still loading/, ms: /Data monsun dan MJO masih dimuatkan/ };
+    p = await open({ lang: L, iod: 1, ask: FAIL, askMjo: FAIL }); assertHeld(p, L, both, 'mjoCard'); assertHeld(p, L, both); p.done();
+    p = await open({ lang: L, ask: FAIL, askMjo: () => mjo(NOW, 'dry', 12) });              // one loading, one old
+    assertHeld(p, L, { zh: /缺少季风和 MJO 数据/, en: /Monsoon and MJO data not available/, ms: /Data monsun dan MJO tiada/ }, 'mjoCard'); p.done();
+  });
+  t(`offline: a saved MJO reading works while fresh, and is dated: ${L}`, async () => {
+    const day = { zh: '2026年12月19日', en: '19 Dec 2026', ms: '19 Dis 2026' }[L];
+    let p = await open({ lang: L, net: false, saved: reading(1, false), savedMjo: mjo(NOW, 'wet', 8) });
+    assert.match(p.head(), NONEED[L]); assert.match(p.mjoCard(), FAILED[L]); assert.ok(p.mjoCard().includes(day)); assert.ok(p.share().includes(day)); p.done();
+    p = await open({ lang: L, net: false, saved: reading(1, false), savedMjo: mjo(NOW, 'wet', 11) });
+    assertHeld(p, L, FAILED, 'mjoCard'); p.done();
+  });
+}
+t('MJO data is needed all year; rain already confirmed still stands without it', async () => {
+  for (const day of ['2026-07-10', '2026-04-10', '2026-10-20', '2026-12-27', '2027-02-10']){
+    const now = Date.parse(day + 'T02:00:00Z'), p = await open({ now, askMjo: FAIL });
+    assert.match(p.head(), HOLD.en, day); assert.match(p.head(), /^\W*MJO data/, day); assert.doesNotMatch(p.card(), HOLD.en, day); p.done();
+  }
+  let p = await open({ now: Date.parse('2026-07-10T02:00:00Z'), ask: FAIL, askMjo: FAIL });         // wind plays no part in July
+  assert.match(p.head(), /^\W*MJO data/); p.done();
+  p = await open({ askMjo: FAIL, ask: () => wind(NOW, SURGE) });                                     // a surge is rain already
+  assert.match(p.head(), NONEED.en); assert.match(p.mjoCard(), LOADING.en); assert.doesNotMatch(p.txt('#app'), HOLD.en); p.done();
+  p = await open({ askMjo: FAIL, enso: -2 }); assert.match(p.head(), /drainage/); p.done();
+  p = await open({ askMjo: FAIL, enso: 0 }); assert.match(p.head(), /near normal/); assert.match(p.share(), /MJO: data not available/); p.done();
+});
+t('a failed MJO load keeps the last good reading, and a late or older one never undoes it', async () => {
+  const get = (p) => JSON.parse(p.w.localStorage.getItem('enso-cache')).mjo;
+  let p = await open({ saved: null, savedMjo: mjo(NOW, 'wet', 3), askMjo: () => 'http 502', ms: 600 });
+  assert.match(p.head(), NONEED.en); assert.match(p.mjoCard(), /couldn’t load\. Using the reading from 24 Dec 2026/); assert.equal(get(p), mjo(NOW, 'wet', 3)); p.done();
+  p = await open({ saved: null, savedMjo: mjo(NOW, 'wet', 3), askMjo: () => mjo(NOW, 'weak', 5) });
+  assert.match(p.head(), NONEED.en); assert.equal(get(p), mjo(NOW, 'wet', 3)); p.done();
+  const send = []; p = await open({ askMjo: () => new Promise((r) => send.push(r)), ms: 450 }); assert.equal(send.length, 2);
+  send[1](mjo(NOW, 'wet')); await wait(30); send[0](mjo(NOW, 'weak')); await wait(30); assert.match(p.head(), NONEED.en); p.done();
+  p = await open({ askMjo: () => '<html>moved</html>', ms: 600 }); assert.match(p.head(), /MJO data couldn’t load/); p.done();
+});
+t('only the last days of the MJO file are saved, and the wheel still gets its trail', async () => {
+  const long = Array.from({ length: 5000 }, (_, i) => mjo(NOW, 'wet', 5001 - i)).join('\n'), p = await open({ askMjo: () => long });
+  const c = JSON.parse(p.w.localStorage.getItem('enso-cache')).mjo; assert.equal(c.split('\n').length, 120); assert.ok(long.endsWith(c));
+  assert.equal(p.w.eval('MJO.data.track.length'), 40); p.done();
+});
+t('changing the language while waiting asks for the MJO once', async () => {
+  const p = await open({ askMjo: NEVER }); for (let i = 0; i < 3; i++){ p.d.getElementById('langbtn').click(); await wait(20); }
+  assert.equal(p.live.askedMjo, 1); assert.match(p.mjoCard(), LOADING.en); p.done();
 });

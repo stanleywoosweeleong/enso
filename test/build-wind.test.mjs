@@ -65,7 +65,7 @@ test('the job and the app ask for the same winds, and only the app holds the met
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'tools/build-wind.mjs'), 'utf8'), /Math\.cos|SURGE_/);
 });
 test('the app reads the same index from the file as from the service', async () => {
-  const src = html.slice(html.indexOf('var MSI_LON'), html.indexOf('function load(){')).replace(/\nwindow\.addEventListener[\s\S]*$/, '');
+  const src = html.slice(html.indexOf('var MSI_LON'), html.indexOf('// ---- Wind and MJO data load on their own'));
   const app = (body) => new Function('fetch', src + '\n; return { file: fetchWindFile, live: fetchMonsoon };')(async () => ({ ok: true, json: async () => JSON.parse(JSON.stringify(body)) }));
   const { at: a, ...file } = await app(B.pack(reply(), NOW)).file(), { at: b, ...live } = await app(reply()).live();
   assert.equal(a, NOW); assert.ok(b > 0); assert.deepEqual(file, live); assert.equal(file.surge, true);

@@ -1822,27 +1822,42 @@ var T = {
                en:'⚠️ The monsoon wind data appears out of date; surge reading withheld for now.',
                ms:'⚠️ Data angin monsun nampaknya lama; bacaan luruan ditahan buat masa ini.'},
   // wind data not usable: say which, and hold the irrigation advice
-  monLoading: {zh:'⏳ 季风风场数据还在下载。软件会继续尝试，收到后自动补上。',
-               en:'⏳ The monsoon wind data is still loading. The app keeps trying and fills this in by itself.',
-               ms:'⏳ Data angin monsun masih dimuatkan. Aplikasi terus mencuba dan akan mengisinya sendiri.'},
-  monFailed:  {zh:'⚠️ 季风风场数据下载不成功。恢复网络或重新打开软件时会再试，也可以点「刷新数据」。',
-               en:'⚠️ The monsoon wind data couldn’t load. The app tries again when you are back online or reopen it, or tap “Refresh data”.',
-               ms:'⚠️ Data angin monsun gagal dimuatkan. Aplikasi mencuba lagi apabila anda kembali dalam talian atau membukanya semula, atau tekan “Muat semula data”.'},
-  monHold:    {zh:'在有最新数据之前，暂不提供灌溉建议。',
-               en:'Irrigation advice is on hold until up-to-date wind data arrives.',
-               ms:'Nasihat pengairan ditangguhkan sehingga data angin terkini tiba.'},
-  monSavedLoading:{zh:'⏳ 最新风场数据还在下载，先用 {d} 的读数。',
-               en:'⏳ The latest wind data is still loading. Using the reading from {d} for now.',
-               ms:'⏳ Data angin terkini masih dimuatkan. Buat masa ini menggunakan bacaan {d}.'},
-  monSavedFailed:{zh:'⚠️ 最新风场数据下载不成功，目前用 {d} 的读数。',
-               en:'⚠️ The latest wind data couldn’t load. Using the reading from {d}.',
-               ms:'⚠️ Data angin terkini gagal dimuatkan. Menggunakan bacaan {d}.'},
+  // The same words serve both feeds: {x} is gapNameMon or gapNameMjo.
+  gapNameMon: {zh:'季风风场', en:'monsoon wind', ms:'angin monsun'},
+  gapNameMjo: {zh:' MJO ', en:'MJO', ms:'MJO'},
+  gapLoading: {zh:'⏳ {x}数据还在下载。软件会继续尝试，收到后自动补上。',
+               en:'⏳ The {x} data is still loading. The app keeps trying and fills this in by itself.',
+               ms:'⏳ Data {x} masih dimuatkan. Aplikasi terus mencuba dan akan mengisinya sendiri.'},
+  gapFailed:  {zh:'⚠️ {x}数据下载不成功。恢复网络或重新打开软件时会再试，也可以点「刷新数据」。',
+               en:'⚠️ The {x} data couldn’t load. The app tries again when you are back online or reopen it, or tap “Refresh data”.',
+               ms:'⚠️ Data {x} gagal dimuatkan. Aplikasi mencuba lagi apabila anda kembali dalam talian atau membukanya semula, atau tekan “Muat semula data”.'},
+  gapOld:     {zh:'⚠️ {x}数据过期，暂不采用。', en:'⚠️ The {x} data is out of date, so it isn’t used.', ms:'⚠️ Data {x} sudah lama, jadi tidak digunakan.'},
+  gapHold:    {zh:'在有最新数据之前，暂不提供灌溉建议。',
+               en:'Irrigation advice is on hold until up-to-date data arrives.',
+               ms:'Nasihat pengairan ditangguhkan sehingga data terkini tiba.'},
+  savedLoading:{zh:'⏳ 最新{x}数据还在下载，先用 {d} 的读数。',
+               en:'⏳ The latest {x} data is still loading. Using the reading from {d} for now.',
+               ms:'⏳ Data {x} terkini masih dimuatkan. Buat masa ini menggunakan bacaan {d}.'},
+  savedFailed:{zh:'⚠️ 最新{x}数据下载不成功，目前用 {d} 的读数。',
+               en:'⚠️ The latest {x} data couldn’t load. Using the reading from {d}.',
+               ms:'⚠️ Data {x} terkini gagal dimuatkan. Menggunakan bacaan {d}.'},
   monNoneShort:{zh:'风场数据暂缺', en:'wind data not available', ms:'data angin tiada'},
-  vHoldLoading:{zh:'季风数据还在下载 — 暂不提供灌溉建议', en:'Monsoon data still loading — irrigation advice on hold', ms:'Data monsun masih dimuatkan — nasihat pengairan ditangguhkan'},
-  vHoldFailed:{zh:'季风数据下载不成功 — 暂不提供灌溉建议', en:'Monsoon data couldn’t load — irrigation advice on hold', ms:'Data monsun gagal dimuatkan — nasihat pengairan ditangguhkan'},
-  vHoldOld:   {zh:'季风数据过期 — 暂不提供灌溉建议', en:'Monsoon data out of date — irrigation advice on hold', ms:'Data monsun sudah lama — nasihat pengairan ditangguhkan'},
-  vHoldShare: {zh:'目前缺少季风数据 — 暂不提供灌溉建议', en:'No up-to-date monsoon data — irrigation advice on hold', ms:'Tiada data monsun terkini — nasihat pengairan ditangguhkan'},
+  mjoNoneShort:{zh:'数据暂缺', en:'data not available', ms:'data tiada'},
+  // headline while irrigation advice is on hold; {x} is one of these three
+  vNameMon:   {zh:'季风', en:'Monsoon', ms:'monsun'},
+  vNameMjo:   {zh:' MJO ', en:'MJO', ms:'MJO'},
+  vNameBoth:  {zh:'季风和 MJO ', en:'Monsoon and MJO', ms:'monsun dan MJO'},
+  vHoldLoading:{zh:'{x}数据还在下载 — 暂不提供灌溉建议', en:'{x} data still loading — irrigation advice on hold', ms:'Data {x} masih dimuatkan — nasihat pengairan ditangguhkan'},
+  vHoldFailed:{zh:'{x}数据下载不成功 — 暂不提供灌溉建议', en:'{x} data couldn’t load — irrigation advice on hold', ms:'Data {x} gagal dimuatkan — nasihat pengairan ditangguhkan'},
+  vHoldOld:   {zh:'{x}数据过期 — 暂不提供灌溉建议', en:'{x} data out of date — irrigation advice on hold', ms:'Data {x} sudah lama — nasihat pengairan ditangguhkan'},
+  vHoldNone:  {zh:'目前缺少{x}数据 — 暂不提供灌溉建议', en:'{x} data not available — irrigation advice on hold', ms:'Data {x} tiada buat masa ini — nasihat pengairan ditangguhkan'},
   vHoldWarm:  {zh:'厄尔尼诺让未来数月偏干。', en:'El Niño leans dry over the months ahead.', ms:'El Niño cenderung kering untuk beberapa bulan akan datang.'},
+  vHoldWhyMjo:{zh:'但 MJO 可能正经过本区，未来 1–2 周会多雨，要有 MJO 数据才能判断。',
+               en:'But an active MJO could be bringing one to two weeks of rain. Only the MJO data can tell.',
+               ms:'Tetapi MJO yang aktif mungkin membawa hujan selama 1–2 minggu. Hanya data MJO dapat memastikannya.'},
+  vHoldWhyBoth:{zh:'但季风涌或 MJO 可能正带来大雨，要有风场和 MJO 数据才能判断。',
+               en:'But a monsoon surge or an active MJO could be bringing heavy rain. Only the wind and MJO data can tell.',
+               ms:'Tetapi luruan monsun atau MJO yang aktif mungkin sedang membawa hujan lebat. Hanya data angin dan MJO dapat memastikannya.'},
   vHoldWhy:   {zh:'但现在是东北季风期，季风涌可能正带来大雨，要有风场数据才能判断。',
                en:'But this is the northeast monsoon, and a surge could be bringing heavy rain. Only the wind data can tell.',
                ms:'Tetapi sekarang musim Monsun Timur Laut, dan luruan mungkin sedang membawa hujan lebat. Hanya data angin dapat memastikannya.'},
@@ -2428,7 +2443,7 @@ function situationText(phase, strength, t3, roniVal, wkVal, hold){
 function shortTermLean(mjo, mon){
   var lean = null, parts = [];
   if (mjo && mjo.amp >= MJO_ACTIVE
-      && ageDays(Date.UTC(mjo.year, mjo.month-1, mjo.day)) <= MAX_AGE_DAYS.mjo){
+      && ageDays(mjoTs(mjo)) <= MAX_AGE_DAYS.mjo){
     var e = mjoEffect(mjo.phase);
     if (e === 'wet' || e === 'dry'){
       lean = e;
@@ -2451,19 +2466,15 @@ function shortTermLean(mjo, mon){
 // what to DO this week follows the short-term signal, and the seasonal lean is
 // kept as "later" context, so the advice never contradicts the other cards.
 //
-// `gap` is set when the wind data is unusable during the surge season (see
-// irrigationHold). A surge would turn "irrigate" into "no irrigation needed",
-// so without the wind data neither can be claimed: say so instead of guessing.
-function plainVerdict(phase, wkPhase, st, gap){
+// `hold` says which missing data could turn "irrigate" into "no irrigation
+// needed" (see irrigationHold). Without it neither can be claimed: say so
+// instead of guessing.
+function plainVerdict(phase, wkPhase, st, hold){
   var v = seasonalVerdict(phase, wkPhase);
-  if (gap){
+  if (hold){
     if (v.lean === 'cool') return v;                    // drainage advice holds either way
     if (v.lean === 'warm' || (st && st.lean === 'dry'))
-      return { icon: gap === 'loading' ? '⏳' : '⚠️', cls:'verdict-neutral',
-        text: tr(gap === 'loading' ? 'vHoldLoading' : gap === 'old' ? 'vHoldOld' : 'vHoldFailed'),
-        shareText: tr('vHoldShare'),
-        sub: (v.lean === 'warm' ? [tr('vHoldWarm')] : [])
-          .concat(st ? [st.why + (LANG==='zh' ? '。' : '.')] : [], [tr('vHoldWhy')]).join(LANG==='zh' ? '' : ' ') };
+      return holdVerdict(v, st, hold);
     return v;
   }
   if (!st) return v;
@@ -2479,6 +2490,21 @@ function plainVerdict(phase, wkPhase, st, gap){
     sub: st.why + (LANG==='zh' ? '。' : '. ') + tr('vDryNowWetLaterSub') };
   if (lean === 'warm') { v.sub = st.why + (LANG==='zh' ? '。' : '. ') + tr('vDryBothSub'); return v; }
   return { icon:'🌤️', cls:'verdict-neutral', text: tr('vDryNow'), sub: st.why };
+}
+
+function holdVerdict(v, st, hold){
+  var both = hold.mon && hold.mjo, name = both ? 'vNameBoth' : hold.mon ? 'vNameMon' : 'vNameMjo';
+  var gap = both && hold.mon !== hold.mjo ? 'mixed' : hold.mon || hold.mjo;
+  var key = { loading:'vHoldLoading', failed:'vHoldFailed', old:'vHoldOld' }[gap] || 'vHoldNone';
+  return { icon: hold.mon === 'loading' || hold.mjo === 'loading' ? '⏳' : '⚠️', cls:'verdict-neutral',
+    text: trX(key, name), shareText: trX('vHoldNone', name),
+    sub: (v.lean === 'warm' ? [tr('vHoldWarm')] : [])
+      .concat(st ? [st.why + (LANG==='zh' ? '。' : '.')] : [],
+              [tr(both ? 'vHoldWhyBoth' : hold.mon ? 'vHoldWhy' : 'vHoldWhyMjo')]).join(LANG==='zh' ? '' : ' ') };
+}
+// tr() with a name put in for {x}, tidied where the name brings its own spaces.
+function trX(key, nameKey){
+  return tr(key).replace('{x}', tr(nameKey)).replace(/ {2,}/g, ' ').trim();
 }
 
 function seasonalVerdict(phase, wkPhase){
@@ -2634,28 +2660,28 @@ function bomDateTs(s){
 // Builds the MJO card from a parsed RMM row {phase,amp,...}. Shows phase,
 // amplitude, the region the MJO sits over, and the plain wet/dry meaning for
 // our region. When amplitude < 1 the MJO is inactive: we say so and give no
-// rain advice. Returns '' if no MJO data (keeps the rest of the app working).
-function mjoCard(mjo){
-  if (!mjo) return '';
+// rain advice. Without a usable reading the card stays and says why (mjoGap).
+function mjoCard(mjo, hold){
   // Staleness guard: MJO is DAILY data. If the latest row is well behind today,
-  // the source has stopped updating (or lags) — do NOT present old data as
-  // "right now". Show the value but flag it and withhold rain advice. Same
-  // discipline as the IOD guard: never stale data dressed up as current.
-  var dataTs = new Date(mjo.year, mjo.month-1, mjo.day).getTime();
-  var ageDays = Math.floor((Date.now() - dataTs) / (24*3600*1000));
-  var stale = ageDays > 10;
-  var dateTxt = mjoDateTxt(mjo);
-
-  if (stale){
-    // Old data — show it honestly as out of date, no phase advice, no wet/dry.
-    return '<div class="card">'
+  // the source has stopped updating (or lags): do NOT present old data as
+  // "right now". Same discipline as the IOD guard: never stale data dressed up
+  // as current. The date of the last reading is still shown.
+  var gap = mjoGap(), last = MJO.data;
+  if (gap){
+    var msg = gap !== 'old' ? gapText('mjo', gap, hold)
+      : tr('mjoStale').replace('{d}', mjoDateTxt(last)).replace('{n}', Math.floor(ageDays(mjoTs(last)))) + holdText(hold && hold.mjo);
+    return '<div class="card" id="mjocard">'
       +cardTitle('mjoTitle')
       +'<div class="cardhint">'+tr('mjoHint')+'</div>'
-      +'<div class="box box-alert">'+tr('mjoStale').replace('{d}', dateTxt).replace('{n}', ageDays)+'</div>'
-      + row(tr('mjoNowLabel').replace(/[:：]\s*$/,''), dateTxt)
+      // While it loads, the empty wheel keeps the place, so the page does not
+      // jump under a reader when the data lands.
+      +(gap === 'loading' ? '<div class="wheel">'+mjoWheel(null, true)+'</div>' + mjoWheelKey() : '')
+      +'<div class="box '+(gap === 'old' ? 'box-alert' : 'box-warn')+'">'+msg+'</div>'
+      + (last ? row(tr('monDateLbl'), mjoDateTxt(last)) : '')
       + row(tr('iodSrc'), 'NOAA', 'src')
     +'</div>';
   }
+  var dateTxt = mjoDateTxt(mjo);
 
   var active = mjo.amp >= MJO_ACTIVE;
   var eff = mjoEffect(mjo.phase); // wet/dry/transition
@@ -2672,7 +2698,7 @@ function mjoCard(mjo){
   var meaning = !active ? '' :
     (eff==='wet'?tr('mjoWet'):eff==='dry'?tr('mjoDry'):tr('mjoTrans'));
 
-  var html = '<div class="card">'
+  var html = '<div class="card" id="mjocard">'
     +cardTitle('mjoTitle')
     +'<div class="cardhint">'+tr('mjoHint')+'</div>'
     +'<div class="cardhead">'
@@ -2691,21 +2717,34 @@ function mjoCard(mjo){
     html += row(tr('mjoRegionLbl'), tr(mjoRegionKey(mjo.phase)))
       + row(tr('mjoPhaseLbl')+' · '+tr('mjoAmpLbl'), meaning, mc);
   }
-  html += row(tr('mjoNowLabel').replace(/[:：]\s*$/,''), dateTxt)
+  html += savedNote('mjo', MJO, dateTxt)
+    + row(tr('mjoNowLabel').replace(/[:：]\s*$/,''), dateTxt)
     + row(tr('iodSrc'), 'NOAA', 'src')
   +'</div>';
   return html;
 }
-// MJO orchard-advice line for the "what it means" card, or '' if inactive,
-// stale, or absent (never advice off old data).
+// MJO orchard-advice line. Never empty: a gap is stated, not dropped.
 function mjoFarmLine(mjo, hold){
-  if (!mjo) return '';
-  var dataTs = new Date(mjo.year, mjo.month-1, mjo.day).getTime();
-  if ((Date.now() - dataTs) / (24*3600*1000) > 10) return ''; // stale -> no advice
+  var gap = mjoGap();
+  if (gap) return gapText('mjo', gap, hold);
   if (mjo.amp < MJO_ACTIVE) return tr('mjoFarmWeak');
   var eff = mjoEffect(mjo.phase);
   var key = eff==='wet'?'mjoFarmWet':eff==='dry'?'mjoFarmDry':'mjoFarmTrans';
   return trIrr(key, hold).replace('{p}', mjo.phase);
+}
+
+// Why a feed ('mon' or 'mjo') has no usable reading, plus what that holds back.
+function gapText(which, gap, hold){
+  var name = which === 'mon' ? 'gapNameMon' : 'gapNameMjo';
+  return (which === 'mon' && gap === 'old' ? tr('monStale')
+      : trX(gap === 'loading' ? 'gapLoading' : gap === 'old' ? 'gapOld' : 'gapFailed', name))
+    + holdText(hold && hold[which]);
+}
+function holdText(on){ return on ? (LANG==='zh' ? '' : ' ') + tr('gapHold') : ''; }
+// A usable reading that is not from this load: say which day it is from.
+function savedNote(which, F, day){
+  return F.state === 'ok' ? '' : '<div class="box box-warn">'
+    + trX(F.state === 'loading' ? 'savedLoading' : 'savedFailed', which === 'mon' ? 'gapNameMon' : 'gapNameMjo').replace('{d}', day)+'</div>';
 }
 
 // Farm advice with its irrigation words left out while the advice is on hold.
@@ -2716,7 +2755,7 @@ function trIrr(key, hold){
 // Builds the Monsoon card: seasonal status (NE/SW/inter) + surge index (MSI).
 // Surge is a Northeast-Monsoon phenomenon; in other seasons we say "off-season".
 // Without a usable reading the card stays and says why (monGap).
-function monsoonCard(mon){
+function monsoonCard(mon, hold){
   var gap = monGap();
   var season = monsoonStatus(new Date(Date.now()));   // calendar only, so known without the wind data
   var statusLbl = season==='NE' ? tr('monNE') : season==='SW' ? tr('monSW') : tr('monInter');
@@ -2735,7 +2774,7 @@ function monsoonCard(mon){
     +'</div>';
 
   if (gap){
-    html += '<div class="box box-warn">'+monGapText(gap)+'</div>';
+    html += '<div class="box box-warn">'+gapText('mon', gap, hold)+'</div>';
   } else if (surgeActive){
     // active surge — the high-alert state
     html += '<div class="box box-alert surge">'+tr('monSurgeOn').replace('{v}', msiTxt)+'</div>';
@@ -2746,10 +2785,7 @@ function monsoonCard(mon){
     // not NE season — surge not applicable
     html += '<div class="box">'+tr('monSurgeNA')+'</div>';
   }
-  // Usable, but not from this load: say which day it is from.
-  if (!gap && MON.state !== 'ok')
-    html += '<div class="box box-warn">'+tr(MON.state==='loading' ? 'monSavedLoading' : 'monSavedFailed')
-      .replace('{d}', shotDate(monTs(mon)))+'</div>';
+  if (!gap) html += savedNote('mon', MON, shotDate(monTs(mon)));
 
   // detail rows
   html += row(tr('monStatusLbl'), statusLbl);
@@ -2760,15 +2796,10 @@ function monsoonCard(mon){
   +'</div>';
   return html;
 }
-// Why there is no usable reading, plus what that holds back in surge season.
-function monGapText(gap){
-  return tr(gap==='loading' ? 'monLoading' : gap==='old' ? 'monStale' : 'monFailed')
-    + (monsoonStatus(new Date(Date.now()))==='NE' ? (LANG==='zh' ? '' : ' ') + tr('monHold') : '');
-}
 // Monsoon orchard-advice line. Never empty: a gap is stated, not dropped.
-function monsoonFarmLine(mon){
+function monsoonFarmLine(mon, hold){
   var gap = monGap();
-  if (gap) return monGapText(gap);
+  if (gap) return gapText('mon', gap, hold);
   if (mon.status==='NE' && mon.surge) return tr('monFarmSurge');
   if (mon.status==='NE') return tr('monFarmNE');
   if (mon.status==='SW') return tr('monFarmSW');
@@ -3159,17 +3190,107 @@ function monsoonStatus(now, dir){
   return 'INTER'; // Apr-May, Oct transitions
 }
 
-// ---- Loading the wind data on its own -----------------------------------
-// The wind service can be slow or refuse a request, so nothing waits for it:
-// the page is drawn without it, and monRedraw() fills the monsoon parts in when
-// it lands. The site's own file is tried first (see fetchWindFile), then the
-// service. The last good reading is kept, with its own date, and is used only
-// while it is inside MAX_AGE_DAYS.monsoon.
-var MON = { data:null, state:'loading', tries:0, seq:0, active:false, timer:0, last:0 };
-var MON_TRY_MS = 30000;                    // move on to the next try after this long
-var MON_RETRY  = [5000, 20000, 60000];     // pauses between tries, then stop
+// ---- Wind and MJO data load on their own --------------------------------
+// Either source can be slow or refuse a request, so the page does not wait for
+// them: it is drawn without them, and ownRedraw() fills their parts in when they
+// land. The last good reading is kept, with its own date, and is used only while
+// it is inside MAX_AGE_DAYS.
+//
+// ownFeed() is the loader both share. o = {
+//   ask(take):  start one try; call take(reading) for every answer, however
+//               late; resolve once an answer is current, reject if none came
+//   ts(r):      the day the reading is from
+//   restore(c): the reading in the saved copy, or null.  save(c, r): put it there
+//   current(r): false = usable, but keep asking for a newer one }
+var OWN_TRY_MS = 30000;                    // move on to the next try after this long
+var OWN_RETRY  = [5000, 20000, 60000];     // pauses between tries, then stop
+function savedCopy(){ return JSON.parse(localStorage.getItem('enso-cache') || 'null'); }
+function ownFeed(o){
+  var F = { data:null, state:'loading', tries:0, seq:0, active:false, timer:0, last:0 };
+  F.load = function(force){
+    if (!F.data){
+      try { var c = savedCopy(), r = c && o.restore(c); if (r && o.ts(r) > 0) F.data = r; } catch(e){}
+    }
+    if (F.active && !force) return;        // a request is already out
+    clearTimeout(F.timer);
+    F.tries = 0;
+    attempt();
+  };
+  function attempt(){
+    var id = ++F.seq;
+    F.active = true; F.tries++; F.last = Date.now(); F.state = 'loading';
+    o.ask(take, function(){ return id === F.seq && F.active; }).catch(function(){
+      if (id !== F.seq || !F.active) return;                 // replaced, or answered since
+      F.active = false;
+      if (navigator.onLine !== false && F.tries <= OWN_RETRY.length)
+        F.timer = setTimeout(attempt, OWN_RETRY[F.tries-1]);
+      else F.state = 'failed';
+      ownRedraw();
+    });
+  }
+  function take(r){
+    // Newest day wins, then newest fetch: a late or older answer never replaces a newer one.
+    var had = F.data, d = had ? o.ts(r) - o.ts(had) : 1;
+    if (d > 0 || (d === 0 && r.at >= (had.at || 0))){
+      F.data = r;
+      try { var c = savedCopy(); if (c){ o.save(c, r); localStorage.setItem('enso-cache', JSON.stringify(c)); } } catch(e){}
+    }
+    if (o.current(r)){
+      clearTimeout(F.timer);
+      F.active = false; F.state = 'ok';
+    }
+    ownRedraw();
+  }
+  // Back online, or the app is reopened after giving up: start again.
+  window.addEventListener('online', function(){ if (LAST_LOAD && F.state !== 'ok') F.load(true); });
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && LAST_LOAD && F.state === 'failed' && Date.now() - F.last > 60000) F.load();
+  });
+  return F;
+}
 
+// Winds: the site's own file first (see fetchWindFile), then the service.
 function monTs(m){ return m && m.date ? Date.parse(m.date + 'T00:00:00Z') : 0; }
+// Fetched recently enough to count as the latest, wherever it came from.
+function monCurrent(mon){ return Date.now() - mon.at <= WIND_FILE_MAX_H*3600000; }
+var MON = ownFeed({
+  ts: monTs, current: monCurrent,
+  restore: function(c){ return c.mon; }, save: function(c, r){ c.mon = r; },
+  ask: function(take, waiting){
+    var file = fetchWindFile();
+    file.then(take, function(){});
+    return withTimeout(file, WIND_FILE_WAIT_MS).then(function(mon){
+      if (!monCurrent(mon)) throw new Error('wind file too old');
+    }).catch(function(){                     // no file, or too old: ask the service itself
+      if (!waiting()) return;                // answered or replaced meanwhile
+      var p = fetchMonsoon();
+      p.then(take, function(){});            // a late answer still counts
+      return withTimeout(p, OWN_TRY_MS);
+    });
+  }
+});
+// MJO: NOAA's text. Only its last days are kept, which is all the wheel draws.
+function mjoTs(m){ return m ? Date.UTC(m.year, m.month-1, m.day) : 0; }
+function readMjo(text, at){
+  var tail = String(text || '').trim().split(/\r?\n/).slice(-120).join('\n');
+  var m = parseMJO(tail) || parseMJO(text);
+  if (m){ m.raw = tail; m.at = at; }
+  return m;
+}
+var MJO = ownFeed({
+  ts: mjoTs, current: function(){ return true; },
+  restore: function(c){ return readMjo(c.mjo, 0); }, save: function(c, r){ c.mjo = r.raw; },
+  ask: function(take){
+    var at = Date.now(), p = getFeed('mjo').then(function(text){
+      var m = readMjo(text, at);
+      if (!m) throw new Error('mjo: no readings');
+      return m;
+    });
+    p.then(take, function(){});
+    return withTimeout(p, OWN_TRY_MS);
+  }
+});
+
 // The reading if it is fresh enough to use, else null.
 function monReading(){
   var m = MON.data;
@@ -3177,75 +3298,29 @@ function monReading(){
   m.status = monsoonStatus(new Date(Date.now()), m.windDir);  // a kept reading can cross a season
   return m;
 }
+function mjoReading(){
+  return MJO.data && ageDays(mjoTs(MJO.data)) <= MAX_AGE_DAYS.mjo ? MJO.data : null;
+}
 // null when a reading is usable, else 'loading' | 'failed' | 'old'.
-function monGap(){
-  return monReading() ? null : MON.state === 'ok' ? 'old' : MON.state;
-}
-// Irrigation advice waits for the wind data only in surge season (Nov-Mar): a
-// surge is counted in no other month. An active wet MJO already says "no
-// irrigation needed", and a surge could only agree.
+function monGap(){ return monReading() ? null : MON.state === 'ok' ? 'old' : MON.state; }
+function mjoGap(){ return mjoReading() ? null : MJO.state === 'ok' ? 'old' : MJO.state; }
+// Which missing data holds irrigation advice back: { mon, mjo } gaps, or null.
+//  - Rain already confirmed (a surge, or an active wet MJO) says "no irrigation
+//    needed", and more data could only agree. Nothing is held.
+//  - Wind data matters only in surge season (Nov-Mar): a surge is counted in no
+//    other month.
+//  - MJO data matters all year: an active wet MJO can come in any month.
 function irrigationHold(st){
-  var gap = monGap();
-  return gap && monsoonStatus(new Date(Date.now())) === 'NE' && !(st && st.lean === 'wet') ? gap : null;
+  if (st && st.lean === 'wet') return null;
+  var h = { mon: monsoonStatus(new Date(Date.now())) === 'NE' ? monGap() : null, mjo: mjoGap() };
+  return h.mon || h.mjo ? h : null;
 }
-function monLoad(force){
-  if (!MON.data){
-    try { var o = JSON.parse(localStorage.getItem('enso-cache') || 'null');
-          if (o && o.mon && monTs(o.mon) > 0) MON.data = o.mon; } catch(e){}
-  }
-  if (MON.active && !force) return;        // a request is already out
-  clearTimeout(MON.timer);
-  MON.tries = 0;
-  monTry();
-}
-function monTry(){
-  var id = ++MON.seq;
-  MON.active = true; MON.tries++; MON.last = Date.now(); MON.state = 'loading';
-  var file = fetchWindFile();
-  file.then(monTake, function(){});
-  withTimeout(file, WIND_FILE_WAIT_MS).then(function(mon){
-    if (monCurrent(mon)) return mon;
-    throw new Error('wind file too old');
-  }).catch(function(){                     // no file, or too old: ask the service itself
-    if (id !== MON.seq || !MON.active) return MON.data;   // answered or replaced meanwhile
-    var p = fetchMonsoon();
-    p.then(monTake, function(){});                        // a late answer still counts
-    return withTimeout(p, MON_TRY_MS);
-  }).catch(function(){
-    if (id !== MON.seq || !MON.active) return;                 // replaced, or answered since
-    MON.active = false;
-    if (navigator.onLine !== false && MON.tries <= MON_RETRY.length)
-      MON.timer = setTimeout(monTry, MON_RETRY[MON.tries-1]);
-    else MON.state = 'failed';
-    monRedraw();
-  });
-}
-// Fetched recently enough to count as the latest, wherever it came from.
-function monCurrent(mon){ return Date.now() - mon.at <= WIND_FILE_MAX_H*3600000; }
-function monTake(mon){
-  // Newest day wins, then newest fetch: a late or older answer never replaces a newer one.
-  var had = MON.data, d = had ? monTs(mon) - monTs(had) : 1;
-  if (d > 0 || (d === 0 && mon.at >= (had.at || 0))){
-    MON.data = mon;
-    try { var o = JSON.parse(localStorage.getItem('enso-cache') || 'null');
-          if (o){ o.mon = mon; localStorage.setItem('enso-cache', JSON.stringify(o)); } } catch(e){}
-  }
-  if (!monCurrent(mon)){ monRedraw(); return; }   // an old file: use it, but keep asking
-  clearTimeout(MON.timer);
-  MON.active = false; MON.state = 'ok';
-  monRedraw();
-}
-// Back online, or the app is reopened after giving up: start again.
-window.addEventListener('online', function(){ if (LAST_LOAD && MON.state !== 'ok') monLoad(true); });
-document.addEventListener('visibilitychange', function(){
-  if (!document.hidden && LAST_LOAD && MON.state === 'failed' && Date.now() - MON.last > 60000) monLoad();
-});
 
 function load(){
   var app = document.getElementById('app');
   app.innerHTML = '<div class="loading" id="loading"><div class="spinner"></div><div>'
     + tr('loading') + '</div></div>';
-  // IOD and MJO are bonus feeds: if either fails we still show ENSO. Their
+  // IOD is a bonus feed: if it fails we still show ENSO. Its
   // fetches never reject the whole Promise.all — they resolve to null on failure.
   // BoM 403s Cloudflare IPs whatever headers the Worker sends, so the daily
   // builder scrapes it from the runner and commits the result. The Worker call
@@ -3261,15 +3336,14 @@ function load(){
   var iodFeed = Promise.resolve(null);   // BoM retired; slot kept so res[] indexes hold
   LAST_LOAD = Date.now();
   var OPT_MS = 12000;   // optional feeds: give up and render without them
-  var mjoFeed = withTimeout(getFeed('mjo'), OPT_MS, null);
-  monLoad();   // on its own: see "Loading the wind data on its own"
+  MON.load(); MJO.load();   // see "Wind and MJO data load on their own"
   var outFeed = withTimeout(getFeed('outlook'), OPT_MS, null);
   // Monthly DMI: only ever used if BoM has no weekly figure. Bonus feed, so a
   // failure resolves to null rather than taking the whole load down.
   var dmiFeed = withTimeout(getFeed('dmimon'), OPT_MS, null);
   sstLoad();   // fire and forget: the map works fine without it
   // Core feeds: a stall rejects, which drops to the saved copy below.
-  Promise.all([ withTimeout(getFeed('roni'), 20000), withTimeout(getFeed('weekly'), 20000), iodFeed, mjoFeed, outFeed, dmiFeed,
+  Promise.all([ withTimeout(getFeed('roni'), 20000), withTimeout(getFeed('weekly'), 20000), iodFeed, outFeed, dmiFeed,
                 dmiFeedStatic ])
     .then(function(res){
       var roni = parseSeasonal(res[0], 2);   // RONI anom in col 2
@@ -3278,18 +3352,17 @@ function load(){
       // IOD comes back as JSON {ok,value,asOf} from the Worker's BOM scrape.
       // BoM weekly first; the monthly chain only fills in when BoM gives us
       // no usable figure (event over, wording changed, Worker down).
-      var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, res[5]), dmiComputed);
-      var mjo = parseMJO(res[3]);
-      var out = parseOutlook(res[4]);
+      var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, res[4]), dmiComputed);
+      var out = parseOutlook(res[3]);
       // Save the fresh feeds so the app can show them next time it's offline.
       try {
         localStorage.setItem('enso-cache', JSON.stringify({
-          roni: res[0], weekly: res[1], iod: res[2] || '', mjo: res[3] || '',
-          mon: MON.data, out: res[4] || '', dmimon: res[5] || '',
+          roni: res[0], weekly: res[1], iod: res[2] || '', mjo: MJO.data ? MJO.data.raw : '',
+          mon: MON.data, out: res[3] || '', dmimon: res[4] || '',
           dmi: dmiComputed || null, at: Date.now()
         }));
       } catch(e){ /* storage full or blocked — ignore */ }
-      render(roni, weekly, null, iod, mjo, out);
+      render(roni, weekly, null, iod, out);
     })
     .catch(function(e){
       // Fetch failed (likely offline). Fall back to the last-saved data.
@@ -3302,9 +3375,8 @@ function load(){
         // same IOD (the computed DMI used to be dropped here).
         var iod = withComputedDmi(withMonthlyIod({ ok:false, reason:'bom retired' }, raw.dmimon),
                                   dmiComputed || raw.dmi || null);
-        var mjo = parseMJO(raw.mjo);
         var out = parseOutlook(raw.out);
-        if (roni.length && weekly.length) { render(roni, weekly, raw.at, iod, mjo, out); return; }
+        if (roni.length && weekly.length) { render(roni, weekly, raw.at, iod, out); return; }
       }
       renderError(e); // no cache to fall back on
     });
@@ -3437,10 +3509,10 @@ function regionCells(wk, stale){
   }).join('');
 }
 
-// Redraw only the parts that use the wind data, so the map, the scroll position
+// Redraw only the parts that use the wind and MJO data, so the map, the scroll position
 // and an open guide stay as they are. Does nothing until the page is drawn.
 var LAST_RENDER = null;
-function monRedraw(){
+function ownRedraw(){
   if (!LAST_RENDER || !document.getElementById('moncard')) return;
   render.apply(null, LAST_RENDER.concat(true));
 }
@@ -3452,9 +3524,9 @@ function swapParts(html, ids){
     if (now && next) now.parentNode.replaceChild(next, now);
   });
 }
-function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
-  LAST_RENDER = [roni, weekly, cachedAt, iod, mjo, out];
-  var mon = monReading();
+function render(roni, weekly, cachedAt, iod, out, ownOnly){
+  LAST_RENDER = [roni, weekly, cachedAt, iod, out];
+  var mon = monReading(), mjo = mjoReading();
   var latest = roni[roni.length-1];
   var prev   = roni[roni.length-2] || latest;
   var phase  = phaseOf(latest.anom);
@@ -3659,8 +3731,8 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
   +'</div>'
 
   + iodCard(iod)
-  + mjoCard(mjo)
-  + monsoonCard(mon)
+  + mjoCard(mjo, hold)
+  + monsoonCard(mon, hold)
 
   +'<div class="card">'
     +cardTitle('trendTitle')
@@ -3683,10 +3755,8 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
     +(iodFarmLine(iod)
         ? '<div class="note"><b>IOD:</b> '+iodFarmLine(iod, hold)+'</div>'
         : '')
-    +(mjoFarmLine(mjo)
-        ? '<div class="note"><b>MJO:</b> '+mjoFarmLine(mjo, hold)+'</div>'
-        : '')
-    +'<div class="note"><b>'+tr('monShort')+':</b> '+monsoonFarmLine(mon)+'</div>'
+    +'<div class="note"><b>MJO:</b> '+mjoFarmLine(mjo, hold)+'</div>'
+    +'<div class="note"><b>'+tr('monShort')+':</b> '+monsoonFarmLine(mon, hold)+'</div>'
     +'<div class="note">'+tr('disclaimer')+'</div>'
   +'</div>'
 
@@ -3695,9 +3765,9 @@ function render(roni, weekly, cachedAt, iod, mjo, out, monOnly){
   +'<button class="btn imgbtn" onclick="shareImages()">'+imgIcon()+'<span>'+tr('shotBtn')+'</span></button>'
   +'<div class="swver">'+tr('swBuild')+' <span id="swver">'+(SW_RUNNING || '\u2026')+'</span></div>';
 
-  if (monOnly){
-    swapParts(html, ['verdictbox', 'moncard', 'farmcard']);
-    if (document.getElementById('helpoverlay').classList.contains('show')) swapParts(helpContent(), ['helpnow', 'helpmonnow']);
+  if (ownOnly){
+    swapParts(html, ['verdictbox', 'mjocard', 'moncard', 'farmcard']);
+    if (document.getElementById('helpoverlay').classList.contains('show')) swapParts(helpContent(), ['helpnow', 'helpwheel', 'helpmjonow', 'helpmonnow']);
     return;
   }
   document.getElementById('app').innerHTML = html;
@@ -3752,18 +3822,14 @@ function buildShareText(){
       L.push('IOD: '+ipLbl+' ('+fmt(s.iod.value)+(s.iod.asOf?' · '+(shotDate(bomDateTs(s.iod.asOf)) || s.iod.asOf):'')+')');
     }
   }
-  // MJO (skip if stale, mirror the card's guard)
-  if (s.mjo){
-    var mts = new Date(s.mjo.year, s.mjo.month-1, s.mjo.day).getTime();
-    if ((Date.now()-mts)/(24*3600*1000) <= 10){
-      if (s.mjo.amp < MJO_ACTIVE){
-        L.push('MJO: '+tr('mjoWeakBadge')+' ('+tr('sharePhase')+' '+s.mjo.phase+' · '+s.mjo.amp.toFixed(2)+')');
-      } else {
-        var me = mjoEffect(s.mjo.phase);
-        var meLbl = me==='wet'?tr('mjoWet'):me==='dry'?tr('mjoDry'):tr('mjoTrans');
-        L.push('MJO: '+tr('sharePhase')+' '+s.mjo.phase+' · '+s.mjo.amp.toFixed(2)+' — '+meLbl);
-      }
-    }
+  // MJO (s.mjo is set only while usable, same rule as the card)
+  if (!s.mjo) L.push('MJO: '+tr('mjoNoneShort'));
+  else {
+    var me = mjoEffect(s.mjo.phase), mjoFrom = MJO.state==='ok' ? '' : ' · '+mjoDateTxt(s.mjo);
+    if (s.mjo.amp < MJO_ACTIVE)
+      L.push('MJO: '+tr('mjoWeakBadge')+' ('+tr('sharePhase')+' '+s.mjo.phase+' · '+s.mjo.amp.toFixed(2)+mjoFrom+')');
+    else
+      L.push('MJO: '+tr('sharePhase')+' '+s.mjo.phase+' · '+s.mjo.amp.toFixed(2)+mjoFrom+' — '+tr(me==='wet'?'mjoWet':me==='dry'?'mjoDry':'mjoTrans'));
   }
   // Monsoon
   if (!s.mon) L.push(tr('shareMonsoon')+tr('monNoneShort'));
@@ -4152,8 +4218,7 @@ function shareImages(){
   if (s.iod && s.iod.ok === true && typeof s.iod.value === 'number' && !iodTooOld(s.iod))
     jobs.push({ key:'2-iod', make:function(){ return Promise.resolve(shotIod(s, null)); } });
   else skipped.push('IOD');
-  var mjoAge = s.mjo ? ageDays(new Date(s.mjo.year, s.mjo.month-1, s.mjo.day).getTime()) : Infinity;
-  if (s.mjo && mjoAge <= MAX_AGE_DAYS.mjo)
+  if (s.mjo)
     jobs.push({ key:'3-mjo', make:function(){ return shotSvg(mjoWheel(s.mjo), SHOT_W - 2*SHOT_PAD - 24).then(function(d){ return shotMjo(s, d); }); } });
   else skipped.push('MJO');
 
@@ -4264,20 +4329,14 @@ function helpContent(){
     var iodPhraseKey = ip==='pos' ? 'iodNowPos' : ip==='neg' ? 'iodNowNeg' : 'iodNowNeu';
     iodNow = fmt(s.iod.value) + (s.iod.asOf ? ' ('+outDate(s.iod.asOf)+') — ' : ' — ') + tr(iodPhraseKey);
   }
-  // Live MJO "right now" line.
+  // Live MJO "right now" line, or why there is none.
   var mjoNow = '';
-  if (s && s.mjo) {
-    var mjoTs = new Date(s.mjo.year, s.mjo.month-1, s.mjo.day).getTime();
-    var mjoStaleDays = (Date.now() - mjoTs) / (24*3600*1000);
-    if (mjoStaleDays > 10) {
-      // stale — don't present old MJO as the current situation
-      mjoNow = '';
-    } else if (s.mjo.amp < 1) {
-      mjoNow = tr('mjoPhaseLbl')+' '+s.mjo.phase+' · '+tr('mjoAmpLbl')+' '+s.mjo.amp.toFixed(2)+' — '+tr('mjoWeakBadge');
-    } else {
-      var me = mjoEffect(s.mjo.phase);
-      mjoNow = tr('mjoPhaseLbl')+' '+s.mjo.phase+' ('+tr(mjoRegionKey(s.mjo.phase))+') · '+tr('mjoAmpLbl')+' '+s.mjo.amp.toFixed(2)+' — '+tr(me==='wet'?'mjoWet':me==='dry'?'mjoDry':'mjoTrans');
-    }
+  if (s && !s.mjo) mjoNow = gapText('mjo', mjoGap() || 'old', s.hold);
+  else if (s){
+    var weak = s.mjo.amp < MJO_ACTIVE, me = mjoEffect(s.mjo.phase);
+    mjoNow = tr('mjoPhaseLbl')+' '+s.mjo.phase+(weak ? '' : ' ('+tr(mjoRegionKey(s.mjo.phase))+')')
+      +' · '+tr('mjoAmpLbl')+' '+s.mjo.amp.toFixed(2)
+      +' — '+tr(weak ? 'mjoWeakBadge' : me==='wet'?'mjoWet':me==='dry'?'mjoDry':'mjoTrans');
   }
   return ''
     +'<p>'+tr('helpIntro')+'</p>'
@@ -4322,9 +4381,9 @@ function helpContent(){
     +'<div class="helpdiv"></div>'
     +'<p>'+tr('helpMjo')+'</p>'
     +'<div class="maptitle">🌀 '+tr('mjoTitle')+'</div>'
-    +'<div class="mapwrap">'+mjoWheel(s?s.mjo:null, true)+'</div>'
+    +'<div class="mapwrap" id="helpwheel">'+mjoWheel(s?s.mjo:null, true)+'</div>'
     + mjoWheelKey()
-    +(mjoNow?'<p class="box box-now nowline"><b>'+tr('mjoNowLabel')+'</b>'+mjoNow+'</p>':'')
+    +(mjoNow?'<p class="box box-now nowline" id="helpmjonow"><b>'+tr('mjoNowLabel')+'</b>'+mjoNow+'</p>':'')
     +'<div class="box box-warn">'
       +'<b>🔭 '+tr('mjoOutlookLabel')+'</b>'
       +'<p>'+tr('mjoOutlookTxt')+'</p>'
@@ -4334,7 +4393,7 @@ function helpContent(){
     +'<div class="helpdiv"></div>'
     +'<p>'+tr('helpMon')+'</p>'
     +(s ? '<p class="box box-now nowline" id="helpmonnow"><b>'+tr('mjoNowLabel')+'</b>'
-        +(!s.mon ? monGapText(monGap() || 'old') : s.mon.status==='NE'?tr('monNE'):s.mon.status==='SW'?tr('monSW'):tr('monInter'))
+        +(!s.mon ? gapText('mon', monGap() || 'old', s.hold) : s.mon.status==='NE'?tr('monNE'):s.mon.status==='SW'?tr('monSW'):tr('monInter'))
         +(s.mon && s.mon.status==='NE' && typeof s.mon.msi==='number' ? ' · MSI '+s.mon.msi.toFixed(1)+' m/s'+(s.mon.surge?' — '+tr('monSurgeShort'):'') : '')
         +'</p>' : '')
     +'<div class="box box-warn">'
